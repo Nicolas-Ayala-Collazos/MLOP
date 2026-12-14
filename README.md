@@ -19,6 +19,12 @@
 
 Animación didáctica generada a partir de dos corridas de la simulación Python; no es una grabación de hardware ni una prueba de DDS. Para repetir el intercambio real de mensajes, sigue la [demo Python ↔ Rust en ROS 2 Jazzy](docs/relevo-ros2-rust.md).
 
+## El mismo relevo con un brazo robótico
+
+![Brazo 3D: A recoge una pieza, el brazo hace una pausa cuando se pierde el enlace, y B confirma la posición antes de dejar la pieza en la estación verde.](docs/assets/relevo-brazo-blender.gif)
+
+[Escena renderizada en Blender y pasos para regenerar el GIF](docs/brazo-blender.md). Es una animación del concepto; no controla un brazo real ni ejecuta ROS 2.
+
 ## ¿Por qué MLOP?
 
 **Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.
