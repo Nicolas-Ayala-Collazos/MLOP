@@ -21,7 +21,7 @@ async function stl(url, brazo) {
 }
 const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
 function proyectar([x,y,z]) {
-  return [326+3.1*(.92*x+.39*y), 369-3.1*(-.18*x+.42*y+.89*z), .37*x-.82*y+.45*z];
+  return [341+2.50*(.92*x+.39*y), 370-2.50*(-.18*x+.42*y+.89*z), .37*x-.82*y+.45*z];
 }
 function dibujar(q, agente, detenido) {
   ctx.fillStyle = "#16283e";
@@ -42,8 +42,8 @@ function dibujar(q, agente, detenido) {
   const triangulos = piezas.map(t => {
     const puntos = t.verts.map(p=>proyectar(t.brazo?rot(p,true):p));
     const n = t.brazo?rot(t.normal,false):t.normal;
-    return {puntos, prof:puntos.reduce((a,p)=>a+p[2],0)/3, brillo:.53+.47*Math.max(0,dot(n,luz)), color:t.brazo?color:[155,173,194]};
-  }).sort((a,b)=>a.prof-b.prof);
+    return {puntos, visible:dot(n,[.37,-.82,.45])>0, prof:puntos.reduce((a,p)=>a+p[2],0)/3, brillo:.53+.47*Math.max(0,dot(n,luz)), color:t.brazo?color:[155,173,194]};
+  }).filter(t=>t.visible).sort((a,b)=>a.prof-b.prof);
   for (const tri of triangulos) {
     const p=tri.puntos;
     ctx.fillStyle="rgb("+tri.color.map(v=>Math.round(v*tri.brillo)).join(",")+")";
