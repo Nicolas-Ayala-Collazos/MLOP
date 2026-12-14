@@ -1,5 +1,5 @@
 """Semantic checks for a single simulated mission with a fixed destination."""
-from movimiento import INICIO, META, TRAMOS
+from movimiento import INICIO, META, ENLACES
 
 
 class DesvioMision(ValueError):
@@ -23,7 +23,7 @@ class GuardiaMision:
             pose = e["pose"]
             if ((origen, destino) != ("robot", self.autoridad)
                     or not isinstance(pose, str)
-                    or pose not in {x for par in TRAMOS for x in par}
+                    or pose not in {x for par in ENLACES for x in par}
                     or e["ultima_confirmada"] != pose
                     or (accion == "pose_confirmada" and pose != INICIO)):
                 raise DesvioMision("Posición o emisor contradictorios")
@@ -48,7 +48,7 @@ class GuardiaMision:
                 raise DesvioMision("La ruta no conserva la meta original")
             if ((origen, destino) != (self.autoridad, "robot") or not self.pose_verificada
                     or self.pendiente is not None or propuesta[0] != self.pose
-                    or any((a, b) not in TRAMOS for a, b in zip(propuesta, propuesta[1:]))):
+                    or any((a, b) not in ENLACES for a, b in zip(propuesta, propuesta[1:]))):
                 raise DesvioMision("Ruta no autorizada o no conectada con la pose confirmada")
             self.camino = tuple(propuesta)
         elif accion == "orden_de_paso":

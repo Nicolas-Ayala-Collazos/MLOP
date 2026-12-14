@@ -1,4 +1,4 @@
-"""Synthetic radial-network analogy for the Grados communication protocol."""
+"""Synthetic message-routing simulation for the Grados communication protocol."""
 import argparse
 import json
 from heapq import heappop, heappush

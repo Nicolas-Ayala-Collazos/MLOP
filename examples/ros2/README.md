@@ -4,7 +4,7 @@ Para ver cómo se reparten las decisiones entre los agentes, consulta el [diagra
 
 ## Demo principal: el agente B termina el movimiento
 
-El **agente A** lleva el robot de `inicio` a `cruce`. La misión original era `inicio → cruce → directo → meta`. Si A pierde comunicación, **B pide la posición al robot por un canal alterno simulado**, vuelve a calcular una ruta que evite el tramo no disponible y conserva la misma meta: `cruce → desvío → meta`.
+El **agente A** lleva el robot de `inicio` a `cruce`. La misión original era `inicio → cruce → directo → meta`. Si A pierde comunicación, **B pide la posición al robot por un canal alterno simulado**, vuelve a calcular una ruta que evite el paso no disponible y conserva la misma meta: `cruce → desvío → meta`.
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ python examples/ros2/lenguaje_grafo.py --escenario perdida_enlace --perder-paque
 
 La prueba descarta un paquete: el receptor **rechaza el siguiente** sin avanzar, recibe la retransmisión explícita del faltante y luego continúa. No convierte un pronóstico en una orden. El informe compara JSON original, compacto explícito y compacto predictivo por bytes UTF-8; también muestra tokens `o200k_base` si `tiktoken` y la codificación están disponibles localmente. La simulación es una prueba de ida y vuelta con las mismas familias de escenarios que alimentan el tensor, no una medición de generalización.
 
-Además de comparar trazas, el modo integrado **usa el canal antes de cada paso de la misión simulada**. El robot solo cambia de punto después de recibir su orden. Si se pierde el paquete de cambio de tramo, puede retransmitirse una vez con código explícito; sin confirmación, la misión se detiene.
+Además de comparar trazas, el modo integrado **usa el canal antes de cada paso de la misión simulada**. El robot solo cambia de punto después de recibir su orden. Si se pierde el paquete que ordena el siguiente paso, puede retransmitirse una vez con código explícito; sin confirmación, la misión se detiene.
 
 ```bash
 python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10
@@ -65,7 +65,7 @@ La primera prueba inyecta una ruta con otra meta, rechaza ese paquete y acepta l
 
 ## Demo complementaria: observar los mensajes de inspección
 
-Imagina un robot terrestre en una pista de práctica. La cámara captura una **etiqueta ficticia** de un tramo, el validador revisa la captura y el supervisor deja el informe para una persona. Este ejemplo representa esos pasos con eventos sintéticos: no hay cámara real, Gazebo, control de motores ni conexión a una subestación.
+Imagina un robot terrestre en una pista de práctica. La cámara captura una **etiqueta ficticia** de una señal de prueba, el validador revisa la captura y el supervisor deja el informe para una persona. Este ejemplo representa esos pasos con eventos sintéticos: no hay cámara real, Gazebo ni control de motores.
 
 | Rol del protocolo | En un proyecto ROS 2 | Grado que confirma |
 | --- | --- | --- |

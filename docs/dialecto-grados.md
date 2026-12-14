@@ -4,9 +4,9 @@ Los **grados son códigos discretos**, no coordenadas ni cifrado. El dialecto es
 
 | Código | Emisor → receptor | Significado |
 | --- | --- | --- |
-| 0° | generador → validador | Terminó la generación de datos ficticios. |
-| 90° | validador → priorizador | Los datos pasaron las validaciones. |
-| 180° | priorizador → revisor | El ranking está listo para revisión humana. No está aprobado. |
+| 0° | generador → validador | La captura de la señal de prueba está lista. |
+| 90° | validador → priorizador | La captura pasó la validación. |
+| 180° | priorizador → revisor | El informe de la captura está listo para revisión humana. No está aprobado. |
 | 270° | etapa actual → revisor | La etapa falló; la corrida se detuvo. |
 
 Secuencia normal: **0° → 90° → 180°**. El rechazo **270°** puede cerrar la corrida en cualquier etapa; ningún agente continúa después. No se acepta un mensaje duplicado, de otra corrida o fuera de orden.
@@ -23,7 +23,7 @@ El campo `grado` es un entero sin el símbolo °. El identificador de corrida es
 
 ## Prueba local
 
-Una vez instaladas las [dependencias](../README.md), ejecuta `python src/demo_agentes.py`. El resultado se escribe en `reports/mensajes_grados.jsonl`; ese archivo se reemplaza al iniciar una corrida. Si hay 270°, no interpretes archivos de ranking de corridas previas como resultados de la corrida fallida.
+Una vez instaladas las [dependencias](../README.md), ejecuta `python src/demo_agentes.py`. El resultado se escribe en `reports/mensajes_grados.jsonl`; ese archivo se reemplaza al iniciar una corrida. Para simular una captura inválida y verificar la parada, añade `--captura-invalida`. El 270° cierra la corrida sin emitir 180°.
 
 ## Predicción con un tensor de transiciones
 
@@ -31,4 +31,4 @@ El tensor tiene forma **(2, 3, 4)**: **perfil de corrida × grado previo × pró
 
 Por ejemplo, tras **0°**, el perfil estable estima **81,8 % para 90°** y **18,2 % para 270°**. El receptor puede anticipar qué resultado es más probable sin recibir una frase completa. El emisor todavía confirma lo que pasó con el grado real. Una predicción nunca sustituye un mensaje ni autoriza avanzar.
 
-Prueba `python src/demo_agentes.py --perfil estres`: el perfil cambia **el pronóstico**, no el resultado real del pipeline. Compara `reports/predicciones_grados.jsonl` (pronóstico registrado antes de ejecutar cada etapa) con `reports/mensajes_grados.jsonl` (hecho confirmado). Es un modelo probabilístico didáctico, no un LLM ni una medición de desempeño con agentes reales.
+Prueba `python src/demo_agentes.py --perfil estres`: el perfil cambia **el pronóstico**, no el resultado de la revisión de la captura. Compara `reports/predicciones_grados.jsonl` (pronóstico registrado antes de ejecutar cada etapa) con `reports/mensajes_grados.jsonl` (hecho confirmado). Es un modelo probabilístico didáctico, no un LLM ni una medición de desempeño con agentes reales.

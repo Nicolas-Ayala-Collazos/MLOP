@@ -7,7 +7,6 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -60,12 +59,9 @@ class DialectoTest(unittest.TestCase):
     def test_failure_stops_before_prioritization(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            # Simulate valid generation followed by failed validation.
-            with patch("demo_agentes.subprocess.run",
-                       side_effect=[None, subprocess.CalledProcessError(1, "validar")]) as run:
-                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                    self.assertEqual(ejecutar(root), 1)
-                self.assertEqual(run.call_count, 2)
+            with redirect_stdout(io.StringIO()) as salida, redirect_stderr(io.StringIO()):
+                self.assertEqual(ejecutar(root, captura_invalida=True), 1)
+            self.assertNotIn("pendiente_revision", salida.getvalue())
             self.assertEqual(self.degrees(root), [0, 270])
             log = (root / "reports" / "predicciones_grados.jsonl").read_text(encoding="utf-8")
             filas = [json.loads(line) for line in log.splitlines()]
@@ -77,10 +73,10 @@ class DialectoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / "src", root / "src")
-            subprocess.run([sys.executable, str(root / "src" / "demo_agentes.py")],
+            result = subprocess.run([sys.executable, str(root / "src" / "demo_agentes.py")],
                            cwd=root, capture_output=True, text=True, check=True)
             self.assertEqual(self.degrees(root), [0, 90, 180])
-            self.assertTrue((root / "reports" / "ranking_prueba.csv").is_file())
+            self.assertIn("pendiente_revision", result.stdout)
 
     @staticmethod
     def degrees(root):

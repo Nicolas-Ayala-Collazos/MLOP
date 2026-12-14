@@ -4,12 +4,12 @@ title: "[Reproducción] "
 body:
   - type: markdown
     attributes:
-      value: "No adjuntes credenciales, datos reales de redes eléctricas ni información personal."
+      value: "No adjuntes credenciales, datos operativos reales ni información personal."
   - type: input
     id: entorno
     attributes:
       label: Entorno y versión
-      description: "Sistema operativo, versión de Python y hash del commit."
+      description: "Sistema operativo, versión de Python, hash del commit y, si aplica, versiones de Rust y ROS 2."
     validations:
       required: true
   - type: textarea

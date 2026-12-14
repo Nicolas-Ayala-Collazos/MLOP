@@ -21,7 +21,7 @@ def eventos(escenario, politica, identificador=None):
             "corrida": identificador,
             "escenario": escenario,
             "politica": politica,
-            "activo_ficticio": "TRAMO_DEMO_001",
+            "activo_ficticio": "SENAL_DEMO_001",
             "secuencia": secuencia,
             **paso,
         }

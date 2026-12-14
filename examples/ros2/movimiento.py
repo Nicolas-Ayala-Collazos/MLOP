@@ -10,7 +10,7 @@ import json
 INICIO, CRUCE, DIRECTO, DESVIO, META = "inicio", "cruce", "directo", "desvio", "meta"
 COORDENADAS = {INICIO: (0., 0.), CRUCE: (1., 0.), DIRECTO: (2., 0.),
                DESVIO: (2., 1.), META: (3., 0.)}
-TRAMOS = ((INICIO, CRUCE), (CRUCE, DIRECTO), (DIRECTO, META),
+ENLACES = ((INICIO, CRUCE), (CRUCE, DIRECTO), (DIRECTO, META),
           (CRUCE, DESVIO), (DIRECTO, DESVIO), (DESVIO, META))
 ESCENARIOS = ("normal", "perdida_enlace", "ack_perdido", "sin_pose", "sin_ruta")
 ESQUEMA = "movimiento/1"
@@ -23,7 +23,7 @@ def ruta(inicio, meta, bloqueados):
         camino = cola.popleft()
         if camino[-1] == meta:
             return camino
-        vecinos = (b for a, b in TRAMOS if a == camino[-1] and (a, b) not in bloqueados)
+        vecinos = (b for a, b in ENLACES if a == camino[-1] and (a, b) not in bloqueados)
         for vecino in vecinos:
             if vecino not in visitados:
                 cola.append(camino + (vecino,))
@@ -55,7 +55,7 @@ def simular(escenario, transmitir=None):
         if autor != activa:
             raise ValueError("Orden de un agente que no tiene el turno")
         origen = actual
-        if (origen, destino) not in TRAMOS:
+        if (origen, destino) not in ENLACES:
             raise ValueError("Paso fuera del grafo")
         emitir(None, "orden_de_paso", autor, "robot", desde=origen, hacia=destino)
         actual = destino  # simulator ground truth, not necessarily known by a planner

@@ -1,6 +1,6 @@
-# Laboratorio: comunicación como red eléctrica radial
+# Laboratorio: rutas de comunicación entre agentes
 
-Cada agente es un **nodo** y cada canal lógico es un **tramo**. El relé de respaldo es un repetidor de mensajes. Los retardos se inventaron para comparar rutas: no modelan corriente, admitancias, protecciones ni dispositivos reales.
+Cada agente es un **nodo** y cada canal es un **enlace lógico**. La ruta de respaldo usa un repetidor de mensajes. Los retardos son ficticios y solo sirven para comparar rutas.
 
 ```mermaid
 flowchart LR

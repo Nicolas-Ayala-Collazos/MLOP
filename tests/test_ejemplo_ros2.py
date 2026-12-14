@@ -14,7 +14,7 @@ class RobotInspeccionTest(unittest.TestCase):
         self.assertEqual([e["grado"] for e in eventos], [0, 90, 180])
         self.assertEqual([e["secuencia"] for e in eventos], [1, 2, 3])
         self.assertEqual({e["corrida"] for e in eventos}, {"corrida-prueba"})
-        self.assertEqual({e["activo_ficticio"] for e in eventos}, {"TRAMO_DEMO_001"})
+        self.assertEqual({e["activo_ficticio"] for e in eventos}, {"SENAL_DEMO_001"})
 
     def test_respaldo_y_parada_se_distinguen_de_una_recepcion(self):
         respaldo = list(modulo.eventos("enlace_fuera", "con_respaldo"))

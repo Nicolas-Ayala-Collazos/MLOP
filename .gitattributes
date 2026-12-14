@@ -1,0 +1,3 @@
+# Count executable ROS 2 examples as source, not documentation.
+examples/ros2/**/*.py -linguist-documentation
+examples/ros2/**/*.rs -linguist-documentation
