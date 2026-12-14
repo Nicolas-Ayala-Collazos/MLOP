@@ -8,3 +8,7 @@ Este repositorio es una demo educativa de priorización de tramos eléctricos. L
 4. Explica qué cambió, qué comprobaste y qué limitaciones quedan.
 
 If reporting in English, include reproduction steps, expected output, and the Python version. Do not attach real utility data.
+
+## Primera contribución / First contribution
+
+[Reproduce la demo en un entorno limpio y comparte el resultado](docs/reproduccion-externa.md), incluso si todo funciona. Un reporte útil distingue el resultado observado de la expectativa.

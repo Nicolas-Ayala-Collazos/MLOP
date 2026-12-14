@@ -1,0 +1,28 @@
+name: Reporte de reproducción
+description: Cuenta cómo te fue al ejecutar la demo de MLOP con datos sintéticos.
+title: "[Reproducción] "
+body:
+  - type: markdown
+    attributes:
+      value: "No adjuntes credenciales, datos reales de redes eléctricas ni información personal."
+  - type: input
+    id: entorno
+    attributes:
+      label: Entorno y versión
+      description: "Sistema operativo, versión de Python y hash del commit."
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos y comandos
+      description: "Incluye solo comandos y salidas que puedas compartir públicamente."
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Resultado observado y esperado
+      description: "Indica qué funcionó o el primer paso que falló. Si puedes, incluye una mejora concreta."
+    validations:
+      required: true
