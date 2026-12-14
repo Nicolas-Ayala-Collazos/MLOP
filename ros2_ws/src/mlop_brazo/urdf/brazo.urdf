@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<robot name="mlop_brazo">
+  <material name="azul"><color rgba="0.10 0.49 0.90 1"/></material>
+  <material name="metal"><color rgba="0.40 0.47 0.57 1"/></material>
+  <link name="base_link">
+    <visual><geometry><mesh filename="package://mlop_brazo/meshes/base.stl" scale="0.001 0.001 0.001"/></geometry><material name="metal"/></visual>
+    <collision><origin xyz="0 0 0.003"/><geometry><box size="0.080 0.070 0.006"/></geometry></collision>
+    <collision><origin xyz="0 0.020 0.031"/><geometry><box size="0.036 0.006 0.050"/></geometry></collision>
+    <collision><origin xyz="0 -0.020 0.031"/><geometry><box size="0.036 0.006 0.050"/></geometry></collision>
+  </link>
+  <link name="brazo_link">
+    <visual><geometry><mesh filename="package://mlop_brazo/meshes/brazo.stl" scale="0.001 0.001 0.001"/></geometry><material name="azul"/></visual>
+    <collision><origin xyz="0.052 0 0"/><geometry><box size="0.120 0.024 0.016"/></geometry></collision>
+  </link>
+  <joint name="hombro" type="revolute">
+    <parent link="base_link"/><child link="brazo_link"/>
+    <origin xyz="0 0 0.048" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.10" upper="1.20" effort="4.0" velocity="2.0"/>
+  </joint>
+</robot>
