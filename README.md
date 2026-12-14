@@ -1,10 +1,14 @@
 # MLOP | Mensajería Ligera y Orquestación Predictiva
 
+> **Empieza aquí:** [Demo Python ↔ Rust](docs/relevo-ros2-rust.md) · [Diagrama del relevo A → B](docs/flujo-mision.md) · [Cómo usar las skills](#skills-de-codex) · [Cómo contribuir](CONTRIBUTING.md)
+
 ¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.
 
 - **Dialecto de grados:** los agentes se pasan el turno con mensajes compactos, como `90°` para «datos validados».
 - **Pronóstico auditable:** un tensor anticipa el próximo grado y registra la predicción por separado de la confirmación real.
 - **Prueba de rutas:** el [laboratorio de red radial](docs/red-comunicacion.md) compara enlace directo, respaldo y aislamiento.
+- **Interoperabilidad:** A y el robot simulado ejecutan Python; B ejecuta Rust nativo y usa los mismos tópicos de ROS 2 Jazzy.
+- **Revisión:** un mensaje no puede cambiar la meta ni contradecir la ruta autorizada. Se pide un reenvío explícito; si el desvío persiste, la simulación se detiene.
 - **Relevo de misión:** en la [demo del robot](examples/ros2/README.md), el agente B recupera la posición y completa el desvío sin actuar sobre predicciones no confirmadas.
 
 El caso de ejemplo es un flujo MLOps para priorizar inspecciones de **200 tramos ficticios** con una regresión logística. No se conecta a sistemas eléctricos, no utiliza datos reales y no requiere GPU ni claves de API.
@@ -70,6 +74,17 @@ python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10 --sin-rei
 En el primer caso se retransmite la orden y el agente B lleva al robot simulado a la meta. En el segundo no se ejecuta la orden perdida y el robot se queda en el cruce. **La misión corre como una simulación Python**; el adaptador opcional para ROS 2 permite observarla, no controla un robot real.
 
 En una traza sintética de 14 mensajes, la medición con `o200k_base` pasó de **689 tokens** (JSON original) a **322** (códigos compactos) y **296** (compresión predictiva), sin incluir retransmisiones. Para repetir el conteo, instala opcionalmente `tiktoken` y ejecuta `python examples/ros2/lenguaje_grafo.py`. No es una estimación de ahorro para otros modelos o misiones.
+
+## Skills de Codex
+
+Una **skill** es una guía que Codex puede reutilizar al trabajar en este repositorio. No es un nodo ROS 2 ni se ejecuta sola. Las guías viven en `.agents/skills/` y se pueden revisar como cualquier otro archivo de código.
+
+| Skill | Cuándo usarla |
+| --- | --- |
+| [`mlop-verificar-mision`](.agents/skills/mlop-verificar-mision/SKILL.md) | Cuando cambias el movimiento, el contrato de mensajes o el códec. Repite pérdidas, reintentos y paradas, y separa predicciones de hechos confirmados. |
+| [`mlop-probar-relevo-ros2`](.agents/skills/mlop-probar-relevo-ros2/SKILL.md) | Cuando cambias el relevo entre Python y Rust. Explica cómo ejecutar ambos procesos con Jazzy y comprobar las órdenes aceptadas por el robot simulado. |
+
+Desde la raíz del repo, en Codex CLI puedes invocar una por nombre. Por ejemplo: `$mlop-probar-relevo-ros2 Comprueba el relevo y la parada por aislamiento.` Sigue los [pasos del ejemplo](docs/relevo-ros2-rust.md) si prefieres ejecutar la prueba manualmente.
 
 ## Contribuciones
 

@@ -20,3 +20,7 @@ Empieza por el [ejemplo Python ↔ Rust](docs/relevo-ros2-rust.md) y conserva su
 - Ejecuta la suite Python y las pruebas de Cargo. Para comprobar interoperabilidad, usa ROS 2 Jazzy y verifica que el robot simulado **acepte** órdenes de B en Rust; que el nodo publique no prueba recepción.
 - Si cambias el formato, compara los mismos mensajes antes y después. Los bytes de órdenes aceptadas no son todo el tráfico DDS, y no demuestran una mejora en latencia.
 - En el PR, indica la versión del commit, entorno, rutas observadas y qué no se probó. Usa solo simulación; no conectes actuadores ni publiques datos operativos.
+
+## Skills reutilizables del repo
+
+Usa [`mlop-verificar-mision`](.agents/skills/mlop-verificar-mision/SKILL.md) para protocolo, movimiento y documentación; usa [`mlop-probar-relevo-ros2`](.agents/skills/mlop-probar-relevo-ros2/SKILL.md) para el ensayo entre Python y Rust. Antes de crear otra skill, comprueba si una de estas puede incorporar el caso como un paso reproducible.
