@@ -39,7 +39,16 @@ python examples/ros2/lenguaje_grafo.py --escenario perdida_enlace --perder-paque
 
 La prueba descarta un paquete: el receptor **rechaza el siguiente** sin avanzar, recibe la retransmisión explícita del faltante y luego continúa. No convierte un pronóstico en una orden. El informe compara JSON original, compacto explícito y compacto predictivo por bytes UTF-8; también muestra tokens `o200k_base` si `tiktoken` y la codificación están disponibles localmente. La simulación es una prueba de ida y vuelta con las mismas familias de escenarios que alimentan el tensor, no una medición de generalización.
 
-Este códec opera sobre una **traza simulada**. La prueba usa un solo flujo ordenado con una versión de modelo compartida, no un protocolo de transporte desplegado ni protección frente a remitentes maliciosos. No está conectado a Nav2 ni autoriza movimiento físico.
+Además de comparar trazas, el modo integrado **usa el canal antes de cada paso de la misión simulada**. El robot solo cambia de punto después de recibir su orden. Si se pierde el paquete de cambio de tramo, puede retransmitirse una vez con código explícito; sin confirmación, la misión se detiene.
+
+```bash
+python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10
+python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10 --sin-reintento
+```
+
+La primera corrida recupera la orden del desvío y llega a la meta. Sin reintento, no confirma ni ejecuta ese paso. Si se pierde una confirmación *después* de un paso, el informe separa la posición real del simulador de la última posición confirmada por el canal.
+
+Este códec opera sobre una **misión simulada**. La prueba usa un solo flujo ordenado con una versión de modelo compartida, no un protocolo de transporte desplegado ni protección frente a remitentes maliciosos. No está conectado a Nav2 ni autoriza movimiento físico.
 
 ## Demo complementaria: observar los mensajes de inspección
 

@@ -31,7 +31,11 @@ def ruta(inicio, meta, bloqueados):
     return None
 
 
-def simular(escenario):
+class CanalInterrumpido(RuntimeError):
+    """Stop the simulated mission rather than advance on an unreceived message."""
+
+
+def simular(escenario, transmitir=None):
     if escenario not in ESCENARIOS:
         raise ValueError("Escenario desconocido")
     actual = ultima = INICIO
@@ -39,9 +43,12 @@ def simular(escenario):
     activa = "A"
 
     def emitir(grado, accion, emisor, receptor, **detalle):
-        historial.append({"version": ESQUEMA, "secuencia": len(historial) + 1, "grado": grado,
-                          "accion": accion, "emisor": emisor, "receptor": receptor,
-                          "ultima_confirmada": ultima, **detalle})
+        evento = {"version": ESQUEMA, "secuencia": len(historial) + 1, "grado": grado,
+                  "accion": accion, "emisor": emisor, "receptor": receptor,
+                  "ultima_confirmada": ultima, **detalle}
+        if transmitir is not None and transmitir(evento) != evento:
+            raise CanalInterrumpido("El receptor no confirmó el mensaje original")
+        historial.append(evento)
 
     def mover(autor, destino, confirmado=True):
         nonlocal actual, ultima
@@ -52,50 +59,59 @@ def simular(escenario):
             raise ValueError("Paso fuera del grafo")
         emitir(None, "orden_de_paso", autor, "robot", desde=origen, hacia=destino)
         actual = destino  # simulator ground truth, not necessarily known by a planner
+        emitir(0 if confirmado else None, "paso_simulado", "robot",
+               activa if confirmado else "observador", desde=origen,
+               pose_simulada=actual, confirmado=confirmado,
+               ultima_confirmada=actual if confirmado else ultima)
         if confirmado:
             ultima = actual
-        emitir(0 if confirmado else None, "paso_simulado", "robot",
-               activa if confirmado else "observador",
-               desde=origen, pose_simulada=actual, confirmado=confirmado)
 
     def resultado(estado):
         return {"escenario": escenario, "estado": estado, "destino": META,
-                "pose_simulada_final": actual, "eventos": historial}
+                "pose_simulada_final": actual, "ultima_confirmada": ultima, "eventos": historial}
 
-    emitir(0, "pose_confirmada", "robot", "A", pose=INICIO)
-    emitir(90, "ruta_propuesta", "A", "robot", ruta=[INICIO, CRUCE, DIRECTO, META])
-    mover("A", CRUCE)
-    if escenario == "normal":
-        mover("A", DIRECTO)
-        mover("A", META)
-    else:
-        if escenario == "ack_perdido":
-            # The robot made this step, but A did not receive confirmation.
-            mover("A", DIRECTO, confirmado=False)
-        emitir(270, "enlace_primario_perdido", "supervisor", "B")
-        activa = "B"
-        emitir(None, "turno_transferido", "supervisor", "B")
-        emitir(None, "solicitar_pose", "B", "robot")
-        if escenario == "sin_pose":
-            emitir(270, "detenido_sin_pose", "B", "supervisor")
-            return resultado("detenido_sin_pose")
-        # Model an independent observation from the simulator, not a guessed pose.
-        ultima = actual
-        emitir(0, "pose_reconciliada", "robot", "B", pose=ultima)
-        # Fault model: a link failure and a route constraint can be distinct events.
-        bloqueados = {(CRUCE, DIRECTO), (DIRECTO, META)}
-        if escenario == "sin_ruta":
-            bloqueados.add((CRUCE, DESVIO))
-        alterna = ruta(ultima, META, bloqueados)
-        if alterna is None:
-            emitir(270, "detenido_sin_ruta", "B", "supervisor")
-            return resultado("detenido_sin_ruta")
-        emitir(90, "ruta_propuesta", "B", "robot", ruta=list(alterna))
-        for destino in alterna[1:]:
-            mover("B", destino)
-    assert ultima == actual == META
-    emitir(180, "destino_confirmado", "robot", "supervisor", pose=META)
-    return resultado("completado")
+    def ejecutar():
+        nonlocal ultima, activa
+        emitir(0, "pose_confirmada", "robot", "A", pose=INICIO)
+        emitir(90, "ruta_propuesta", "A", "robot", ruta=[INICIO, CRUCE, DIRECTO, META])
+        mover("A", CRUCE)
+        if escenario == "normal":
+            mover("A", DIRECTO)
+            mover("A", META)
+        else:
+            if escenario == "ack_perdido":
+                # The robot made this step, but A did not receive confirmation.
+                mover("A", DIRECTO, confirmado=False)
+            emitir(270, "enlace_primario_perdido", "supervisor", "B")
+            activa = "B"
+            emitir(None, "turno_transferido", "supervisor", "B")
+            emitir(None, "solicitar_pose", "B", "robot")
+            if escenario == "sin_pose":
+                emitir(270, "detenido_sin_pose", "B", "supervisor")
+                return resultado("detenido_sin_pose")
+            # Model an independent observation from the simulator, not a guessed pose.
+            emitir(0, "pose_reconciliada", "robot", "B", pose=actual, ultima_confirmada=actual)
+            ultima = actual
+            # Fault model: a link failure and a route constraint can be distinct events.
+            bloqueados = {(CRUCE, DIRECTO), (DIRECTO, META)}
+            if escenario == "sin_ruta":
+                bloqueados.add((CRUCE, DESVIO))
+            alterna = ruta(ultima, META, bloqueados)
+            if alterna is None:
+                emitir(270, "detenido_sin_ruta", "B", "supervisor")
+                return resultado("detenido_sin_ruta")
+            emitir(90, "ruta_propuesta", "B", "robot", ruta=list(alterna))
+            for destino in alterna[1:]:
+                mover("B", destino)
+        assert ultima == actual == META
+        emitir(180, "destino_confirmado", "robot", "supervisor", pose=META)
+        return resultado("completado")
+
+    try:
+        return ejecutar()
+    except CanalInterrumpido:
+        return resultado("detenido_canal")
+
 
 
 def visualizar_ros(resultado):

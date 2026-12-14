@@ -180,9 +180,41 @@ def probar(escenario, perder=None):
     return salida
 
 
+def integrar_mision(escenario, perder=None, recuperar=True):
+    """Exchange and confirm each simulated event before executing its next step."""
+    if perder is not None and (type(perder) is not int or perder < 1):
+        raise ValueError("Secuencia de pérdida no válida")
+    tensor = entrenar_tensor()
+    explicito, predictivo, receptor = (Canal(tensor) for _ in range(3))
+    perdidos, retransmitidos = [], []
+
+    def enviar(evento):
+        compacto_pred = predictivo.transmitir(evento)
+        compacto_exp = explicito.transmitir(evento, False)
+        secuencia = evento["secuencia"]
+        if secuencia == perder:
+            perdidos.append(secuencia)
+            if not recuperar:
+                return None
+            retransmitidos.append(secuencia)
+            return receptor.recibir(compacto_exp)
+        return receptor.recibir(compacto_pred)
+
+    resultado = simular(escenario, transmitir=enviar)
+    resultado.update(paquetes_perdidos=perdidos, paquetes_retransmitidos=retransmitidos)
+    return resultado
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--escenario", choices=ESCENARIOS, default="perdida_enlace")
     cli.add_argument("--perder-paquete", type=int)
+    cli.add_argument("--integrado", action="store_true", help="Ejecuta la misión usando el canal.")
+    cli.add_argument("--sin-reintento", action="store_true")
     args = cli.parse_args()
-    print(json.dumps(probar(args.escenario, args.perder_paquete), indent=2, ensure_ascii=False))
+    if args.sin_reintento and not args.integrado:
+        cli.error("--sin-reintento requiere --integrado")
+    salida = (integrar_mision(args.escenario, args.perder_paquete, not args.sin_reintento)
+              if args.integrado else probar(args.escenario, args.perder_paquete))
+    print(json.dumps(salida, indent=2, ensure_ascii=False))
+
