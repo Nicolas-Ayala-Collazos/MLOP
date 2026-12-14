@@ -4,7 +4,8 @@
 
 - **Dialecto de grados:** los agentes se pasan el turno con mensajes compactos, como `90°` para «datos validados».
 - **Pronóstico auditable:** un tensor anticipa el próximo grado y registra la predicción por separado de la confirmación real.
-- **Prueba de rutas en revisión:** el [laboratorio de la red radial](https://github.com/Nicolas-Ayala-Collazos/MLOP/pull/1) compara enlace directo, respaldo y aislamiento.
+- **Prueba de rutas:** el [laboratorio de red radial](docs/red-comunicacion.md) compara enlace directo, respaldo y aislamiento.
+- **Relevo de misión:** en la [demo del robot](examples/ros2/README.md), el agente B recupera la posición y completa el desvío sin actuar sobre predicciones no confirmadas.
 
 El caso de ejemplo es un flujo MLOps para priorizar inspecciones de **200 tramos ficticios** con una regresión logística. No se conecta a sistemas eléctricos, no utiliza datos reales y no requiere GPU ni claves de API.
 
@@ -12,7 +13,7 @@ El caso de ejemplo es un flujo MLOps para priorizar inspecciones de **200 tramos
 
 ## Reproduce la demo
 
-Python 3.12. Desde la raíz del repositorio:
+Python 3.12. Desde la raíz del repositorio (en Windows, usa `$env:PYTHONUTF8 = "1"` antes de ejecutar las pruebas):
 
 ```bash
 python -m venv .venv
@@ -52,6 +53,17 @@ Consulta el [diccionario y formato de mensajes](docs/dialecto-grados.md) para qu
 ## Ejemplo de robótica con ROS 2
 
 Un robot de inspección ficticio ilustra cómo publicar los eventos de la red radial en un tópico de ROS 2 y observar el uso del respaldo o la parada lógica. Sigue el [ejemplo de inspección](examples/ros2/README.md); incluye un modo seco sin ROS 2.
+
+## Demostración rápida: recuperar una orden o detenerse
+
+```bash
+python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10
+python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10 --sin-reintento
+```
+
+En el primer caso se retransmite la orden y el agente B lleva al robot simulado a la meta. En el segundo no se ejecuta la orden perdida y el robot se queda en el cruce. **La misión corre como una simulación Python**; el adaptador opcional para ROS 2 permite observarla, no controla un robot real.
+
+En una traza sintética de 14 mensajes, la medición con `o200k_base` pasó de **689 tokens** (JSON original) a **322** (códigos compactos) y **296** (compresión predictiva), sin incluir retransmisiones. Para repetir el conteo, instala opcionalmente `tiktoken` y ejecuta `python examples/ros2/lenguaje_grafo.py`. No es una estimación de ahorro para otros modelos o misiones.
 
 ## Contribuciones
 
