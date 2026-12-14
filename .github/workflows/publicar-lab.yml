@@ -1,0 +1,50 @@
+name: Publicar imagen del laboratorio MLOP
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publicar-lab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mlop-lab-package
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/nicolas-ayala-collazos/mlop-lab:0.1.0
+
+jobs:
+  publicar:
+    if: github.repository == 'Nicolas-Ayala-Collazos/MLOP' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Probar fuente e imagen
+        run: |
+          python -m unittest discover -s tests -p 'test_lab_*.py'
+          node tests/test_escena3d.cjs
+          docker build --platform linux/amd64 --label org.opencontainers.image.source=https://github.com/Nicolas-Ayala-Collazos/MLOP --label "org.opencontainers.image.revision=$GITHUB_SHA" --label org.opencontainers.image.version=0.1.0 -f lab_adrc/Dockerfile -t "$IMAGE" .
+          docker run -d --rm --name mlop-check -p 127.0.0.1:8081:8081 "$IMAGE"
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 'http://127.0.0.1:8081/3d?planta=cubo' -o /tmp/mlop-3d.html
+          grep -F 'Cámara ortográfica' /tmp/mlop-3d.html
+          curl -fsS -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8081/api/cubo | python -c 'import sys,json; assert json.load(sys.stdin)["muestras"]'
+          docker stop mlop-check
+      - name: Publicar en GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker image rm "$IMAGE"
+          docker pull "$IMAGE"
+          docker image inspect "$IMAGE" --format '{{json .RepoDigests}}'
+          docker logout ghcr.io

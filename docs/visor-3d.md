@@ -29,3 +29,18 @@ servidor remoto para usar el visor una vez construido el contenedor.
 Validación: `node tests/test_escena3d.cjs` prueba las 28 combinaciones
 de cámara y planta, las proyecciones superior/inferior y la escala uniforme
 de la isométrica. La API y el arranque del contenedor se comprueban en CI.
+
+
+## Imagen lista para ejecutar (GitHub Packages)
+
+Con Docker Desktop en modo contenedores Linux o Docker Engine en Linux,
+descarga la versión pública del laboratorio. No necesitas clonar el repositorio:
+
+```sh
+docker run --rm --pull always -p 127.0.0.1:8081:8081 ghcr.io/nicolas-ayala-collazos/mlop-lab:0.1.0
+```
+
+Abre http://localhost:8081/3d. El paquete inicial es para Linux amd64 y contiene
+el laboratorio web con las cuatro plantas. No contiene la demo independiente
+de ROS 2 ni instala hardware. GitHub Actions prueba la imagen y publica una
+versión explícita; puedes seguir compilando desde el código con Compose.
