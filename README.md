@@ -1,103 +1,120 @@
-# MLOP | Mensajería Ligera y Orquestación Predictiva
+# MLOP: Lightweight Messaging and Predictive Orchestration
 
-> **Empieza aquí:** [Ver el brazo con Docker](docs/docker-brazo.md) · [Demo ROS 2 Jazzy: Python ↔ Rust](docs/relevo-ros2-rust.md) · [Diagrama del relevo A → B](docs/flujo-mision.md) · [Cómo usar las skills](#skills-de-codex) · [Cómo contribuir](CONTRIBUTING.md)
+[![Python tests](https://github.com/Nicolas-Ayala-Collazos/MLOP/actions/workflows/tests.yml/badge.svg)](https://github.com/Nicolas-Ayala-Collazos/MLOP/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![ROS 2 Jazzy](https://img.shields.io/badge/ROS%202-Jazzy-22314E)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
+![Rust](https://img.shields.io/badge/rust-2024-B7410E)
 
-¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.
+[Leer en español](README.es.md)
 
-- **Dialecto de grados:** los agentes se pasan el turno con mensajes compactos, como `90°` para «captura validada».
-- **Pronóstico auditable:** un tensor anticipa el próximo grado y registra la predicción por separado de la confirmación real.
-- **Prueba de rutas:** el [laboratorio de enlaces](docs/red-comunicacion.md) compara enlace directo, respaldo y aislamiento.
-- **Interoperabilidad:** A y el robot simulado ejecutan Python; B ejecuta Rust nativo y usa los mismos tópicos de ROS 2 Jazzy.
-- **Revisión:** un mensaje no puede cambiar la meta ni contradecir la ruta autorizada. Se pide un reenvío explícito; si el desvío persiste, la simulación se detiene.
-- **Relevo de misión:** en la [demo del robot](examples/ros2/README.md), el agente B recupera la posición y completa el desvío sin actuar sobre predicciones no confirmadas.
+**What should a robot do when the agent driving it loses its link mid-mission?** MLOP is a reproducible ROS 2 Jazzy lab where a Python agent and a native Rust agent hand over a simulated robot mission. The backup agent confirms the robot's position before taking a detour, and stops the robot if it can't. No hardware, GPU or API key needed.
 
-**English summary:** MLOP (*Lightweight Messaging and Predictive Orchestration*) tests how Python and Rust agents coordinate a simulated robot mission over ROS 2 Jazzy. The backup agent checks the robot’s position before choosing an alternate route or stopping. No physical hardware, GPU or API key is required.
+![Simulated robot: A loses the link at the junction. If B confirms the position, it takes the detour to the same goal. If it can't confirm it, the robot stays put.](docs/assets/relevo-robot-ros2.gif)
 
-## El relevo en 10 segundos
+Teaching animation generated from two runs of the Python simulation; it is not a hardware recording or a DDS test. To repeat the real message exchange, follow the [Python ↔ Rust demo on ROS 2 Jazzy](docs/relevo-ros2-rust.md).
 
-![Robot simulado: A pierde el enlace en el cruce. Si B confirma la posición, toma el desvío hasta la misma meta. Si no la confirma, el robot se queda quieto.](docs/assets/relevo-robot-ros2.gif)
+## Try it in one command
 
-Animación didáctica generada a partir de dos corridas de la simulación Python; no es una grabación de hardware ni una prueba de DDS. Para repetir el intercambio real de mensajes, sigue la [demo Python ↔ Rust en ROS 2 Jazzy](docs/relevo-ros2-rust.md).
+With Docker and Compose running, from the repository root:
 
-## El mismo relevo con un brazo robótico
+```bash
+docker compose up --build
+```
 
-![Brazo 3D: A recoge una pieza, el brazo hace una pausa cuando se pierde el enlace, y B confirma la posición antes de dejar la pieza en la estación verde.](docs/assets/relevo-brazo-blender.gif)
+Open http://localhost:8080 to watch the 3D arm and the Python to Rust handover. You don't need ROS 2, Rust or any hardware installed. Details and scenarios: [run the arm with Docker](docs/docker-brazo.md).
 
-[Escena renderizada en Blender y pasos para regenerar el GIF](docs/brazo-blender.md). Es una animación del concepto; no controla un brazo real ni ejecuta ROS 2.
+## What's inside
 
-[ADRC en una articulación simulada](docs/adrc-brazo.md): compara cuánto se desvía ante una carga y por qué el controlador local no decide el relevo.
+- **Degree dialect:** agents pass the turn with compact messages, such as `90°` for "capture validated".
+- **Auditable forecast:** a small tensor predicts the next degree and logs the prediction apart from the real confirmation.
+- **Route testing:** the [link lab](docs/red-comunicacion.md) compares direct link, backup and isolation.
+- **Interoperability:** agent A and the simulated robot run in Python; agent B runs native Rust (the `ros2-client` crate over DDS) on the same ROS 2 Jazzy topics.
+- **Review:** a message can't change the goal or contradict the authorized route. An explicit resend is requested; if the deviation persists, the simulation stops.
+- **Mission handover:** in the [robot demo](examples/ros2/README.md), agent B recovers the position and completes the detour without acting on unconfirmed predictions.
 
-## Paquete del brazo: CAD, ROS 2, ADRC y Rust
+## The same handover with a robotic arm
 
-[mlop_brazo](docs/paquete-brazo.md) reúne el diseño paramétrico en OpenSCAD, el modelo URDF y un nodo ROS 2 Jazzy que publica la posición de una articulación simulada. El agente en Rust usa DDS para tomar el relevo; el controlador ADRC local confirma el movimiento antes de avanzar al siguiente punto.
+![3D arm: A picks up a part, the arm pauses when the link is lost, and B confirms the position before dropping the part at the green station.](docs/assets/relevo-brazo-blender.gif)
 
-El visor Docker muestra en 3D las mallas del paquete con el ángulo medido en la simulación. Consulta el [manual de planta, ADRC y agentes](docs/aplicacion-adrc-agentes.md) y la [skill para reproducir la demo](.agents/skills/mlop-reproducir-brazo-docker/SKILL.md).
+[Scene rendered in Blender and steps to regenerate the GIF](docs/brazo-blender.md). It is an animation of the concept; it does not drive a real arm or run ROS 2.
 
-Para estudiar el controlador paso a paso: [ADRC desde cero, lazos y valores propios](docs/adrc-desde-cero.md).
+[ADRC on a simulated joint](docs/adrc-brazo.md): compares how far the joint drifts under load and why the local controller doesn't decide the handover.
 
-## ¿Por qué MLOP?
+## Arm package: CAD, ROS 2, ADRC and Rust
 
-**Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.
+[mlop_brazo](docs/paquete-brazo.md) bundles a parametric OpenSCAD design, the URDF model and a ROS 2 Jazzy node that publishes the position of a simulated joint. The Rust agent uses DDS to take over; the local ADRC controller confirms each move before advancing to the next point.
 
-**MLOP no es una abreviación de MLOps** (*Machine Learning Operations*). MLOps es la disciplina de operar modelos de aprendizaje automático. MLOP se centra en la comunicación entre agentes, no en operar modelos de aprendizaje automático.
+The Docker viewer shows the package meshes in 3D with the angle measured in the simulation. See the [plant, ADRC and agents manual](docs/aplicacion-adrc-agentes.md) and the [skill to reproduce the demo](.agents/skills/mlop-reproducir-brazo-docker/SKILL.md).
 
-## Reproduce la demo
+To study the controller step by step: [ADRC from scratch, loops and eigenvalues](docs/adrc-desde-cero.md).
 
-Python 3.12. Desde la raíz del repositorio (en Windows, usa `$env:PYTHONUTF8 = "1"` antes de ejecutar las pruebas):
+## Interactive ADRC lab
+
+Compare PD and ADRC on a simulated rigid arm. Tune load, gravity, viscosity, disturbance and control parameters; review the curves and download the CSV. From the root: `docker compose --profile lab up --build lab-adrc` and open `http://localhost:8081`. [Guide and experiments](docs/lab-adrc.md).
+
+## Why MLOP?
+
+**Lightweight Messaging** because agents exchange short codes without losing the information they need. **Predictive Orchestration** because a graph limits the valid transitions and a tensor anticipates the next action, without replacing the receiver's confirmation. If the channel drops, the backup agent verifies the state before resuming or stopping the mission.
+
+**MLOP is not an abbreviation of MLOps** (*Machine Learning Operations*). It focuses on communication between agents, not on operating machine learning models.
+
+## Run the tests
+
+Python 3.12. From the repository root (on Windows, set `$env:PYTHONUTF8 = "1"` before running the tests):
 
 ```bash
 python -m venv .venv
-# Activa el entorno: Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Activate it: Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-La simulación Python funciona sin instalar ROS 2. Para probar el intercambio real de mensajes entre procesos Python y Rust, sigue la [guía de ROS 2 Jazzy](docs/relevo-ros2-rust.md).
+The Python simulation works without installing ROS 2. To test the real message exchange between Python and Rust processes, follow the [ROS 2 Jazzy guide](docs/relevo-ros2-rust.md).
 
-## Comunicación entre agentes: dialecto de grados
-
-Ejecuta `python src/demo_agentes.py` para seguir una captura ficticia con tres roles locales: generador, validador y priorizador. Se pasan el turno mediante **0° → 90° → 180°**; **270°** detiene la corrida cuando falla una etapa. El resultado queda en `reports/mensajes_grados.jsonl` para revisión. Un tensor pequeño estima el siguiente grado antes de cada etapa; el pronóstico queda en `reports/predicciones_grados.jsonl` y no reemplaza el mensaje confirmado. Son roles deterministas, no agentes LLM.
-
-Consulta el [diccionario y formato de mensajes](docs/dialecto-grados.md) para que otra implementación pueda hablar el mismo dialecto.
-
-## Prueba de comunicación con una red de comunicación ficticia
-
-`python src/simular_red.py` simula el camino de los mensajes entre agentes, retira enlaces lógicos y prueba el respaldo. Un tensor registra entregas, pérdidas de ruta y pasos no intentados; sus conteos permiten elegir una política para la siguiente corrida. Consulta [escenarios, diagrama y resultados](docs/red-comunicacion.md). Los tiempos y fallos son simulados.
-
-## Ejemplo de robótica con ROS 2
-
-Un robot de inspección ficticio ilustra cómo publicar los eventos de la red de comunicación en un tópico de ROS 2 y observar el uso del respaldo o la parada lógica. Sigue el [ejemplo de inspección](examples/ros2/README.md); incluye un modo seco sin ROS 2.
-
-## Demostración rápida: recuperar una orden o detenerse
+## Quick demo: recover an order or stop
 
 ```bash
 python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10
 python examples/ros2/lenguaje_grafo.py --integrado --perder-paquete 10 --sin-reintento
 ```
 
-En el primer caso se retransmite la orden y el agente B lleva al robot simulado a la meta. En el segundo no se ejecuta la orden perdida y el robot se queda en el cruce. **La misión corre como una simulación Python**; el adaptador opcional para ROS 2 permite observarla, no controla un robot real.
+In the first case the order is retransmitted and agent B takes the simulated robot to the goal. In the second the lost order is not executed and the robot stays at the junction. **The mission runs as a Python simulation**; the optional ROS 2 adapter lets you observe it, it does not control a real robot.
 
-En una traza sintética de 14 mensajes, la medición con `o200k_base` pasó de **689 tokens** (JSON original) a **322** (códigos compactos) y **296** (compresión predictiva), sin incluir retransmisiones. Para repetir el conteo, instala opcionalmente `tiktoken` y ejecuta `python examples/ros2/lenguaje_grafo.py`. No es una estimación de ahorro para otros modelos o misiones.
+On a synthetic 14-message trace, measured with `o200k_base`, the size went from **689 tokens** (original JSON) to **322** (compact codes) and **296** (predictive compression), not counting retransmissions. To repeat the count, optionally install `tiktoken` and run `python examples/ros2/lenguaje_grafo.py`. It is not an estimate of savings for other models or missions.
 
-## Skills de Codex
+## Agent communication: degree dialect
 
-Una **skill** es una guía que Codex puede reutilizar al trabajar en este repositorio. No es un nodo ROS 2 ni se ejecuta sola. Las guías viven en `.agents/skills/` y se pueden revisar como cualquier otro archivo de código.
+Run `python src/demo_agentes.py` to follow a fictional capture with three local roles: generator, validator and prioritizer. They pass the turn with **0° → 90° → 180°**; **270°** stops the run when a stage fails. The result is written to `reports/mensajes_grados.jsonl` for review. A small tensor estimates the next degree before each stage; the forecast goes to `reports/predicciones_grados.jsonl` and does not replace the confirmed message. These are deterministic roles, not LLM agents.
 
-| Skill | Cuándo usarla |
+See the [dictionary and message format](docs/dialecto-grados.md) so another implementation can speak the same dialect.
+
+## Communication test on a fictional network
+
+`python src/simular_red.py` simulates the path of messages between agents, removes logical links and tests the backup. A tensor records deliveries, route losses and steps not attempted; its counts help choose a policy for the next run. See [scenarios, diagram and results](docs/red-comunicacion.md). Times and failures are simulated.
+
+## Robotics example with ROS 2
+
+A fictional inspection robot shows how to publish communication network events on a ROS 2 topic and watch the backup or the logical stop. Follow the [inspection example](examples/ros2/README.md); it includes a dry mode without ROS 2.
+
+## Codex skills
+
+A **skill** is a guide Codex can reuse when working in this repository. It is not a ROS 2 node and doesn't run by itself. The guides live in `.agents/skills/` and can be reviewed like any other code file.
+
+| Skill | When to use it |
 | --- | --- |
-| [`mlop-verificar-mision`](.agents/skills/mlop-verificar-mision/SKILL.md) | Cuando cambias el movimiento, el contrato de mensajes o el códec. Repite pérdidas, reintentos y paradas, y separa predicciones de hechos confirmados. |
-| [`mlop-probar-relevo-ros2`](.agents/skills/mlop-probar-relevo-ros2/SKILL.md) | Cuando cambias el relevo entre Python y Rust. Explica cómo ejecutar ambos procesos con Jazzy y comprobar las órdenes aceptadas por el robot simulado. |
+| [`mlop-verificar-mision`](.agents/skills/mlop-verificar-mision/SKILL.md) | When you change the motion, the message contract or the codec. Repeats losses, retries and stops, and separates predictions from confirmed facts. |
+| [`mlop-probar-relevo-ros2`](.agents/skills/mlop-probar-relevo-ros2/SKILL.md) | When you change the handover between Python and Rust. Explains how to run both processes with Jazzy and check the orders the simulated robot accepts. |
 
-Desde la raíz del repo, en Codex CLI puedes invocar una por nombre. Por ejemplo: `$mlop-probar-relevo-ros2 Comprueba el relevo y la parada por aislamiento.` Sigue los [pasos del ejemplo](docs/relevo-ros2-rust.md) si prefieres ejecutar la prueba manualmente.
+From the repo root, in Codex CLI you can invoke one by name, for example: `$mlop-probar-relevo-ros2 Check the handover and the stop on isolation.` Follow the [example steps](docs/relevo-ros2-rust.md) if you prefer to run the test by hand.
 
-## Contribuciones
+## Contributing
 
-Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce a problem or propose an improvement using only synthetic examples. A good first contribution is to [reproduce the demo in a clean environment and share the result](docs/reproduccion-externa.md), even if everything works.
 
-## Laboratorio ADRC interactivo
+Most of the detailed docs are in Spanish; issues and pull requests in English or Spanish are welcome.
 
-Compara PD y ADRC en un brazo rígido simulado. Ajusta carga, gravedad, viscosidad,
-perturbación y parámetros de control; revisa las curvas y descarga el CSV.
-Desde la raíz: `docker compose --profile lab up --build lab-adrc` y abre
-`http://localhost:8081`. [Guía y experimentos](docs/lab-adrc.md).
+## License
+
+[MIT](LICENSE)
