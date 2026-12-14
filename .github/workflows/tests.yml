@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  # Tests capture Spanish labels and arrow symbols on Windows subprocesses.
+  PYTHONUTF8: "1"
+
 permissions:
   contents: read
 
