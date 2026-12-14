@@ -29,8 +29,11 @@ jobs:
         run: |
           docker compose --profile lab config --quiet
           docker compose --profile lab up -d --build lab-adrc
-          curl --retry 10 --retry-connrefused -fsS http://localhost:8081/ | grep 'Laboratorio ADRC'
-          curl -fsS http://localhost:8081/app.js | grep '/api/simular'
-          curl -fsS -H 'Content-Type: application/json' -d '{"gravedad":0}' http://localhost:8081/api/simular | python -c 'import json,sys; d=json.load(sys.stdin); assert d["parametros"]["gravedad"]==0 and len(d["ADRC"]["muestras"])>100'
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8081/ -o /tmp/mlop-index.html
+          grep 'Laboratorio ADRC' /tmp/mlop-index.html
+          curl -fsS http://127.0.0.1:8081/app.js | grep '/api/simular'
+          curl -fsS -H 'Content-Type: application/json' -d '{"gravedad":0}' http://127.0.0.1:8081/api/simular | python -c 'import json,sys; d=json.load(sys.stdin); assert d["parametros"]["gravedad"]==0 and len(d["ADRC"]["muestras"])>100'
       - if: always()
-        run: docker compose --profile lab down
+        run: |
+          docker compose --profile lab logs lab-adrc
+          docker compose --profile lab down

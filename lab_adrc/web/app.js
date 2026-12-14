@@ -15,7 +15,7 @@ for(const [i,[key,[titulo,v,min,max,step]]] of Object.entries(campos).entries())
  n.id=key; n.name=key;n.type="number";n.required=true;
  Object.assign(n,{value:v,min,max,step});l.textContent=titulo;l.append(n);$(i<7?"planta":"control").append(l);
 }
-function preset(valores){for(const [k,d] of Object.entries(campos)) $(k).value=valores[k]??d[1];ejecutar();}
+function preset(valores){if($("simular").disabled)return;for(const [k,d] of Object.entries(campos)) $(k).value=valores[k]??d[1];ejecutar();}
 $("base").onclick=()=>preset({});
 $("pesado").onclick=()=>preset({carga:.35,perturbacion:-.4,gravedad:9.81});
 $("tope").onclick=()=>preset({limite:.25,carga:.25,perturbacion:-.35});
