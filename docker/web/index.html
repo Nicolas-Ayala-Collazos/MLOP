@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MLOP Brazo</title><link rel="stylesheet" href="/visor.css"><script src="/visor.js" defer></script></head>
+<body><main>
+<header><div class="marca">MLOP / ROBÓTICA SIMULADA</div><h1>Brazo de una articulación</h1><p>CAD real del paquete · ADRC local · Relevo de misión en Rust</p></header>
+<section class="vista" aria-label="Vista tridimensional CAD"><canvas id="robot" width="760" height="465" aria-label="Brazo 3D animado, con ángulo en la ficha inferior"></canvas><div class="controles"><button id="repetir" disabled>Repetir misión</button><button id="vivo" disabled>Volver a en vivo</button><span id="modo" role="status">Cargando datos de ROS 2…</span></div></section>
+<section class="datos" aria-label="Lecturas de la simulación">
+<div><span>Ángulo medido</span><strong id="angulo">—</strong></div>
+<div><span>Ángulo objetivo</span><strong id="objetivo">—</strong></div>
+<div><span>Órdenes de Rust confirmadas</span><strong id="rust">—</strong></div>
+</section>
+<p id="ruta">Trayectoria confirmada: —</p>
+<p class="nota">Visualización de solo lectura. No conecta ni controla motores reales.</p>
+</main></body>
+</html>
