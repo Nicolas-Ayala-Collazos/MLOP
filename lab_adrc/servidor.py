@@ -4,6 +4,7 @@ import json
 import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 from .modelo import simular
 from .cubo import CUBO_AJUSTES, simular_cubo
 from .plantas_fem import AJUSTES, CAMPOS, simular_fem
@@ -12,7 +13,9 @@ WEB = Path(__file__).with_name("web")
 RUTAS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/estilo.css": ("estilo.css", "text/css"),
          "/fem": ("fem.html", "text/html"), "/fem.js": ("fem.js", "text/javascript"),
-         "/cubo": ("cubo.html", "text/html"), "/cubo.js": ("cubo.js", "text/javascript")}
+         "/cubo": ("cubo.html", "text/html"), "/cubo.js": ("cubo.js", "text/javascript"),
+         "/3d": ("visor3d.html", "text/html"), "/visor3d.js": ("visor3d.js", "text/javascript"),
+         "/escena3d.js": ("escena3d.js", "text/javascript")}
 
 
 class Lab(BaseHTTPRequestHandler):
@@ -35,13 +38,14 @@ class Lab(BaseHTTPRequestHandler):
         self.responder(code, json.dumps(datos, ensure_ascii=False, allow_nan=False).encode(), "application/json")
 
     def do_GET(self):
-        if self.path == "/api/cubo/config":
+        ruta = urlsplit(self.path).path
+        if ruta == "/api/cubo/config":
             return self.json(200, CUBO_AJUSTES)
-        if self.path == "/api/fem/config":
+        if ruta == "/api/fem/config":
             return self.json(200, {"rangos": AJUSTES, "campos": CAMPOS})
-        if self.path not in RUTAS:
+        if ruta not in RUTAS:
             return self.json(404, {"error": "Ruta no disponible"})
-        nombre, tipo = RUTAS[self.path]
+        nombre, tipo = RUTAS[ruta]
         self.responder(200, (WEB/nombre).read_bytes(), tipo)
 
     def do_POST(self):

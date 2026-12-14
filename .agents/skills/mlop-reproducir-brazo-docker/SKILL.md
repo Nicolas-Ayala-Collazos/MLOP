@@ -22,3 +22,6 @@ description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy
 - En el [cubo](../../../docs/cubo-inercial.md), verifica base y torque insuficiente
   en `/cubo`; la rueda no debe recortar numéricamente su velocidad. La vista de
   una arista es un modelo rígido, no un ensayo de hardware ni de tres ejes.
+- Para las vistas individuales, leer [visor 3D](../../../docs/visor-3d.md).
+  Verificar `node tests/test_escena3d.cjs` y abrir `/3d`. Distinguir entre
+  geometría visual tridimensional y dinámica planar integradas en este demo.

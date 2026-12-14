@@ -1,0 +1,31 @@
+# Visor 3D de plantas MLOP
+
+```sh
+docker compose --profile lab up --build lab-adrc
+```
+
+Abre **http://localhost:8081/3d**. Cada planta tiene una ruta individual:
+`/3d?planta=brazo`, `/3d?planta=bola`, `/3d?planta=pendulo` y
+`/3d?planta=cubo`. También puedes cambiar de modelo desde el visor.
+
+- **Cámaras:** isométrica, frontal, trasera, lateral izquierda y derecha,
+  superior e inferior, más órbita con arrastre y zoom. El indicador marca X,
+  Y y Z; X es el eje del movimiento horizontal y Z apunta hacia arriba.
+- **Simulación:** elige el ensayo base o alternativo y reproduce o mueve
+  el cursor de tiempo. Puedes comparar los ensayos PD y ADRC del brazo. Desde
+  las páginas de control puedes acceder a los parámetros completos y CSV.
+- **Qué se ve:** sólidos paramétricos con ancho y espesor, reconstrucción
+  del primer modo de flexión cuando existe, y rueda de reacción con marcas
+  que giran según la velocidad registrada. El dibujo del cubo usa un marco
+  abierto para que puedas ver la rueda desde varios ángulos.
+
+Las cámaras cambian la **visualización**, no las ecuaciones. El simulador
+sigue siendo planar con una reconstrucción geométrica 3D; no es un CAD
+editable, no calcula contacto tridimensional y no reemplaza Gazebo,
+Chrono ni un análisis FEM volumétrico. Las piezas estilizadas del visor no
+son planos de fabricación. No se requiere GPU dedicada ni conexión con un
+servidor remoto para usar el visor una vez construido el contenedor.
+
+Validación: `node tests/test_escena3d.cjs` prueba las 28 combinaciones
+de cámara y planta, las proyecciones superior/inferior y la escala uniforme
+de la isométrica. La API y el arranque del contenedor se comprueban en CI.
