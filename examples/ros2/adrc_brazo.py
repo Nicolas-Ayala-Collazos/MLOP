@@ -3,18 +3,19 @@
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 from movimiento import simular
 
-DT = 0.002
+WORKSPACE_SOURCE = Path(__file__).resolve().parents[2] / "ros2_ws" / "src" / "mlop_brazo"
+sys.path.insert(0, str(WORKSPACE_SOURCE))
+from mlop_brazo.articulacion import Articulacion, DT, LIMITE
+
 T_FINAL = 8.0
 T_RELEVO = 3.4       # Presentation timeline; event trace, not DDS latency.
 T_PERTURBACION = 5.2
 PERTURBACION = 1.2
-B0 = 1.0
-WC, WO = 5.0, 20.0
-LIMITE = 4.0
 PAUSA, META = 0.65, 1.05
 ESCENARIOS = ("perdida_enlace", "sin_pose", "sin_ruta")
 
@@ -44,24 +45,15 @@ def referencia(t, permiso):
 
 
 def experimento(compensar, permiso):
-    q = v = z1 = z2 = z3 = 0.0
+    junta = Articulacion()
     mediciones = []
     for i in range(round(T_FINAL/DT)+1):
         t = i*DT
         objetivo = referencia(t, permiso)
         d = PERTURBACION if t >= T_PERTURBACION else 0.0
-        # Both controllers share the same observer and PD gains. Only the
-        # explicit compensation term differs. The simulated load is not observed.
-        u = (WC**2*(objetivo-z1) - 2*WC*z2 - (z3 if compensar else 0.0))/B0
-        u = max(-LIMITE, min(LIMITE, u))
-        mediciones.append((t, objetivo, q, u, z3))
-        e = q-z1
-        z1, z2, z3 = (
-            z1 + DT*(z2+3*WO*e),
-            z2 + DT*(z3+B0*u+3*WO**2*e),
-            z3 + DT*(WO**3*e),
-        )
-        q, v = q + DT*v, v + DT*(u-0.65*v+d)
+        q, estimacion = junta.q, junta.z3
+        u = junta.paso(objetivo, d, compensar)
+        mediciones.append((t, objetivo, q, u, estimacion))
     return mediciones
 
 

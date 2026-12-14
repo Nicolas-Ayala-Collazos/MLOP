@@ -1,0 +1,43 @@
+name: Brazo CAD · ROS 2 Jazzy y Rust
+on:
+  pull_request:
+    paths:
+      - "ros2_ws/**"
+      - "examples/ros2/rust_relevo/**"
+      - ".github/workflows/brazo-jazzy.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ros2_ws/**"
+      - "examples/ros2/rust_relevo/**"
+      - ".github/workflows/brazo-jazzy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulacion-brazo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile and test backup agent
+        run: |
+          cargo test --manifest-path examples/ros2/rust_relevo/Cargo.toml
+          cargo build --manifest-path examples/ros2/rust_relevo/Cargo.toml
+      - name: Build ROS package and check actual DDS handoff and isolation
+        run: |
+          docker run --rm -v "$PWD:/work:ro" -w /work ros:jazzy-ros-base bash -ec '
+            apt-get update -qq
+            apt-get install -y -qq python3-colcon-common-extensions ros-jazzy-robot-state-publisher
+            source /opt/ros/jazzy/setup.bash
+            cd /tmp
+            colcon build --base-paths /work/ros2_ws/src --packages-select mlop_brazo
+            source /tmp/install/setup.bash
+            cd /work
+            export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_DOMAIN_ID=41
+            bash ros2_ws/test_brazo_jazzy.sh
+          '

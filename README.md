@@ -27,6 +27,10 @@ Animación didáctica generada a partir de dos corridas de la simulación Python
 
 [ADRC en una articulación simulada](docs/adrc-brazo.md): compara cuánto se desvía ante una carga y por qué el controlador local no decide el relevo.
 
+## Paquete del brazo: CAD, ROS 2, ADRC y Rust
+
+[mlop_brazo](docs/paquete-brazo.md) reúne el diseño paramétrico en OpenSCAD, el modelo URDF y un nodo ROS 2 Jazzy que publica la posición de una articulación simulada. El agente en Rust usa DDS para tomar el relevo; el controlador ADRC local confirma el movimiento antes de avanzar al siguiente punto.
+
 ## ¿Por qué MLOP?
 
 **Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.
