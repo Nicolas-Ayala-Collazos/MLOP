@@ -39,6 +39,10 @@ Ejecuta `python src/demo_agentes.py` para correr la misma demo con tres agentes 
 
 Consulta el [diccionario y formato de mensajes](docs/dialecto-grados.md) para que otra implementación pueda hablar el mismo dialecto.
 
+## Prueba de comunicación con una red radial ficticia
+
+`python src/simular_red.py` simula el camino de los mensajes entre agentes, retira enlaces lógicos y prueba el respaldo. Un tensor registra entregas, pérdidas de ruta y pasos no intentados; sus conteos permiten elegir una política para la siguiente corrida. Consulta [escenarios, diagrama y resultados](docs/red-comunicacion.md). No es un simulador eléctrico ni se conecta a infraestructura real.
+
 ## Contribuciones
 
 Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
