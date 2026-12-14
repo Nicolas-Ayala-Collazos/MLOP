@@ -60,3 +60,6 @@ abre la sección [Plantas por elementos finitos](plantas-fem.md) del mismo paque
 
 El mismo contenedor incluye el [cubo con rueda de reacción](cubo-inercial.md)
 en `http://localhost:8081/cubo`.
+
+[Visor 3D individual](visor-3d.md): cámaras ortográficas e isométrica, órbita y
+reproducción de la misma simulación en geometría con profundidad.
