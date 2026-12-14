@@ -33,6 +33,8 @@ Animación didáctica generada a partir de dos corridas de la simulación Python
 
 El visor Docker muestra en 3D las mallas del paquete con el ángulo medido en la simulación. Consulta el [manual de planta, ADRC y agentes](docs/aplicacion-adrc-agentes.md) y la [skill para reproducir la demo](.agents/skills/mlop-reproducir-brazo-docker/SKILL.md).
 
+Para estudiar el controlador paso a paso: [ADRC desde cero, lazos y valores propios](docs/adrc-desde-cero.md).
+
 ## ¿Por qué MLOP?
 
 **Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.
