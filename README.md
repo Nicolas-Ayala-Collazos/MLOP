@@ -25,6 +25,8 @@ Animación didáctica generada a partir de dos corridas de la simulación Python
 
 [Escena renderizada en Blender y pasos para regenerar el GIF](docs/brazo-blender.md). Es una animación del concepto; no controla un brazo real ni ejecuta ROS 2.
 
+[ADRC en una articulación simulada](docs/adrc-brazo.md): compara cuánto se desvía ante una carga y por qué el controlador local no decide el relevo.
+
 ## ¿Por qué MLOP?
 
 **Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.

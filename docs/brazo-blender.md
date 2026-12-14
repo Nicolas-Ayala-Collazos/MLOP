@@ -9,6 +9,8 @@ La animación ilustra la misma idea que el [relevo en ROS 2](relevo-ros2-rust.md
 
 Es una escena 3D con posiciones animadas, no una prueba física ni una integración de Blender con ROS 2. Para comprobar el intercambio de mensajes Python ↔ Rust, usa la [demo de ROS 2 Jazzy](relevo-ros2-rust.md).
 
+Para ver cómo se mantendría la posición ante una carga, corre el [experimento de ADRC sobre una articulación simulada](adrc-brazo.md). El GIF no muestra resultados del controlador.
+
 ## Reproducir el GIF
 
 Desde la raíz, con Blender (probado en 4.3.2), Python con Pillow y la fuente DejaVu Sans:
