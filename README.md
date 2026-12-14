@@ -13,6 +13,12 @@
 
 **English summary:** MLOP (*Lightweight Messaging and Predictive Orchestration*) tests how Python and Rust agents coordinate a simulated robot mission over ROS 2 Jazzy. The backup agent checks the robot’s position before choosing an alternate route or stopping. No physical hardware, GPU or API key is required.
 
+## El relevo en 10 segundos
+
+![Robot simulado: A pierde el enlace en el cruce. Si B confirma la posición, toma el desvío hasta la misma meta. Si no la confirma, el robot se queda quieto.](docs/assets/relevo-robot-ros2.gif)
+
+Animación didáctica generada a partir de dos corridas de la simulación Python; no es una grabación de hardware ni una prueba de DDS. Para repetir el intercambio real de mensajes, sigue la [demo Python ↔ Rust en ROS 2 Jazzy](docs/relevo-ros2-rust.md).
+
 ## ¿Por qué MLOP?
 
 **Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.
