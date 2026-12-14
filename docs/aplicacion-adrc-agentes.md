@@ -2,6 +2,8 @@
 
 Este documento describe **la planta sintética que ya ejecuta el paquete**. No es un modelo identificado del CAD ni de un motor físico. La visualización utiliza las piezas STL, pero la simulación es de una sola articulación, sin gravedad, elasticidad, holgura ni ruido. Usa par e inercia normalizados.
 
+Si es tu primer encuentro con el tema, sigue [ADRC desde cero](adrc-desde-cero.md): diagramas, comparación de lazos, álgebra lineal y elección del microcontrolador.
+
 ## 1. Función de transferencia de la planta
 
 Definimos `θ` como ángulo del hombro, `u` como esfuerzo de control y `d` como par externo aplicado. El modelo representa inercia `J` y amortiguamiento viscoso `b`:

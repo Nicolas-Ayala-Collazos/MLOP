@@ -24,8 +24,11 @@ class Articulacion:
             self.z2 + DT*(self.z3+B0*u+3*WO**2*e),
             self.z3 + DT*(WO**3*e),
         )
-        self.q, self.v = self.q + DT*self.v, self.v + DT*(u-.65*self.v+perturbacion)
+        self.paso_planta(u, perturbacion)
         return u
+
+    def paso_planta(self, u, perturbacion):
+        self.q, self.v = self.q + DT*self.v, self.v + DT*(u-.65*self.v+perturbacion)
 
 
 # Positive angles raise the link in the packaged URDF.
