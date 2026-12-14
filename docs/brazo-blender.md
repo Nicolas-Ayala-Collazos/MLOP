@@ -1,4 +1,4 @@
-# Brazo robótico renderizado en Blender
+# Brazo robótico
 
 La animación ilustra la misma idea que el [relevo en ROS 2](relevo-ros2-rust.md) con otra tarea: mover una pieza desde la estación azul hasta la verde.
 
