@@ -49,6 +49,10 @@ Consulta el [diccionario y formato de mensajes](docs/dialecto-grados.md) para qu
 
 `python src/simular_red.py` simula el camino de los mensajes entre agentes, retira enlaces lógicos y prueba el respaldo. Un tensor registra entregas, pérdidas de ruta y pasos no intentados; sus conteos permiten elegir una política para la siguiente corrida. Consulta [escenarios, diagrama y resultados](docs/red-comunicacion.md). No es un simulador eléctrico ni se conecta a infraestructura real.
 
+## Ejemplo de robótica con ROS 2
+
+Un robot de inspección ficticio ilustra cómo publicar los eventos de la red radial en un tópico de ROS 2 y observar el uso del respaldo o la parada lógica. Sigue el [ejemplo de inspección](examples/ros2/README.md); incluye un modo seco sin ROS 2.
+
 ## Contribuciones
 
 Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
