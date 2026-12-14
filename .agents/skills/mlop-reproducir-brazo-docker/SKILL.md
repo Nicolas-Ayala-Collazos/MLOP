@@ -19,3 +19,6 @@ description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy
   Ejecuta `python -m unittest discover -s tests -p 'test_lab_*.py'` y prueba
   `/fem` en el servicio del laboratorio. Valida flecha, frecuencia y convergencia
   antes de presentar gráficas, y separa los modos aislados de los del conjunto.
+- En el [cubo](../../../docs/cubo-inercial.md), verifica base y torque insuficiente
+  en `/cubo`; la rueda no debe recortar numéricamente su velocidad. La vista de
+  una arista es un modelo rígido, no un ensayo de hardware ni de tres ejes.

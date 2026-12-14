@@ -6,7 +6,7 @@ const etiquetas={
  masa_bola:"Masa bola (kg)",viscosidad:"Amort. viscoso 1",viscosidad2:"Amort. viscoso 2",
  zeta:"Fracción de amort. modal",suspension:"Resorte de giro 1 (N·m/rad)",
  suspension2:"Resorte de giro 2 (N·m/rad)",carga:"Escalón de torque (N·m)",
- instante:"Inicio de torque (s)",duracion:"Duración (s)",elementos:"Elementos por viga"
+ instante:"Inicio de torque (s)",duracion:"Duración (s)",elementos:"Elementos por viga",paso_ms:"Paso de integración (ms)"
 };
 let cfg, resultado, ocupado=false;
 const form=$("fem-form"),select=$("planta-fem");
@@ -16,7 +16,7 @@ function campos(){
   const [defecto,lo,hi]=cfg.rangos[k],l=document.createElement("label"),n=document.createElement("input");
   l.textContent=(k==="viscosidad" ? (select.value==="bola_viga" ? "Viscosidad rodadura (N·s/m)" : "Viscosidad base (N·m·s/rad)") :
     k==="viscosidad2" ? (select.value==="bola_viga" ? "Viscosidad del apoyo (N·m·s/rad)" : "Viscosidad bisagra (N·m·s/rad)") : etiquetas[k]);
-  Object.assign(n,{type:"number",name:k,id:"p-"+k,value:defecto,min:lo,max:hi,step:k==="elementos"?1:"any",required:true});
+  Object.assign(n,{type:"number",name:k,id:"p-"+k,value:defecto,min:lo,max:hi,step:k==="elementos"?1:k==="paso_ms"?.5:"any",required:true});
   l.append(n);$("fem-campos").append(l);
  }
 }
@@ -35,6 +35,7 @@ async function ejecutar(){
      salida_del_riel_o_del_rango_de_pequena_flexion:"La bola salió del riel o la viga excedió el rango de pequeña deformación."};
   $("fem-estado").textContent=razones[r.estado]??r.estado;
   $("modos").textContent=r.vigas.map((v,i)=>"Viga "+(i+1)+": primer modo elástico "+v.frecuencia_hz.toFixed(3)+" Hz (aislada, sin carga externa)").join(" · ");
+  $("fem-residuo").textContent="Máximo |ΔE − trabajo + disipación|: "+r.max_residuo_energia_J.toExponential(3)+" J · paso "+(r.paso_s*1000)+" ms.";
   for(const id of ["fem-csv","fem-json"])$(id).disabled=false;
   dibujar();
  }catch(e){$("fem-estado").textContent=e.message;} finally{ocupado=false;select.disabled=false;$("fem-run").disabled=false;}
@@ -58,13 +59,52 @@ function linea(c,puntos,color,width=2){
  puntos.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
 }
 function bola(c,x,y,r){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle="#ffc16d";c.fill();}
+function figuras(i){
+ const a=$("fem-modos"),c=a.getContext("2d");
+ c.clearRect(0,0,a.width,a.height);
+ const x0=85,l=a.width-125,espacio=a.height/resultado.vigas.length;
+ c.font="13px system-ui";
+ resultado.vigas.forEach((v,j)=>{
+  const y=espacio*(j+.81),altura=espacio*.56;
+  const xy=t=>[x0+l*t,y-altura*modo(v,t)];
+  linea(c,[[x0,y],[x0+l,y]],"#72839d");
+  linea(c,Array.from({length:51},(_,k)=>xy(k/50)),j?"#ffc16d":"#65dcf3",3);
+  for(let k=0;k<=v.elementos;k++){const [x,z]=xy(k/v.elementos);bola(c,x,z,3);}
+  c.fillStyle="#aebed5";c.fillText("Viga "+(j+1),9,y);
+  c.fillText(v.frecuencia_hz.toFixed(3)+" Hz",x0+4,y-10);
+ });
+ const b=$("fem-energia"),d=b.getContext("2d"),m=resultado.muestras,n=resultado.columnas.length;
+ d.clearRect(0,0,b.width,b.height);
+ const original=m[0][n-4], ts=m.at(-1)[0];
+ const series=[
+  [m.map(f=>f[n-4]-original),"#65dcf3"],
+  [m.map(f=>f[n-3]),"#ffc16d"],
+  [m.map(f=>f[n-2]),"#edf5fa"]];
+ const lim=Math.max(1e-10,...series.flatMap(([s])=>s.map(Math.abs)));
+ const X=t=>100+t/Math.max(.001,ts)*(b.width-115),Y=j=>b.height/2-j/lim*b.height*.39;
+ d.font="12px system-ui";d.fillStyle="#aebed5";
+ for(const k of [-1,0,1]){
+  const y=Y(k*lim);d.fillText(k ? (k*lim).toExponential(2):"0",10,y);
+  linea(d,[[100,y],[b.width-15,y]],"#384962");
+ }
+ if(resultado.instante_aplicado_s<=ts){
+  d.setLineDash([4,4]);
+  const x=X(resultado.instante_aplicado_s);
+  linea(d,[[x,16],[x,b.height-23]],"#72839d");
+  d.setLineDash([]);
+ }
+ series.forEach(([s,color])=>linea(d,m.map((f,j)=>[X(f[0]),Y(s[j])]),color,2));
+ const x=X(m[i][0]);
+ linea(d,[[x,16],[x,b.height-23]],"#eef6ff");
+ d.fillText("0 s",100,b.height-7);d.fillText(ts.toFixed(2)+" s",b.width-55,b.height-7);
+}
 function dibujar(){
  if(!resultado)return;
  const ix=+$("fem-tiempo").value,r=resultado,f=r.muestras[ix],col=+$("senal").value;
  $("fem-reloj").textContent=f[0].toFixed(2)+" s";
  const a=$("fem-dibujo"),c=a.getContext("2d"),cx=a.width*.5,cy=a.height*.52;
  c.clearRect(0,0,a.width,a.height);
- const v=r.vigas[0];
+ const v=r.vigas[0];figuras(ix);
  const escala=r.planta==="bola_viga" ? 990 : 365;
  if(r.planta==="bola_viga"){
   const [t,x,al,eta]=f,L=v.largo_m;

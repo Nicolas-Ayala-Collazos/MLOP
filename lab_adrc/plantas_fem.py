@@ -2,10 +2,10 @@
 import argparse
 import csv
 import json
-from math import isfinite, pi, sin, sqrt
+from math import isfinite, sqrt
 from pathlib import Path
 
-from .fem import Viga, ceros, exterior, mv, resolver
+from .fem import Viga, ceros, exterior, mv, producto, resolver
 
 AJUSTES = {
     "gravedad": (9.81,0,15), "EI": (0.35,.08,2.5),
@@ -15,13 +15,13 @@ AJUSTES = {
     "zeta": (.035,0,.25), "suspension": (1.8,0,10),
     "suspension2": (.9,0,10), "carga": (.008,-.10,.10),
     "instante": (.5,0,4.9), "duracion": (3.,.15,5),
-    "elementos": (6,2,10)
+    "elementos": (6,2,10), "paso_ms": (1.,.5,1.)
 }
 CAMPOS = {
     "bola_viga": ("gravedad","EI","masa_lineal","masa_bola","viscosidad","viscosidad2",
-                  "zeta","suspension","carga","instante","duracion","elementos"),
+                  "zeta","suspension","carga","instante","duracion","elementos","paso_ms"),
     "pendulo_doble": ("gravedad","EI","EI2","masa_lineal","masa_lineal2","viscosidad",
-                      "viscosidad2","zeta","suspension","suspension2","carga","instante","duracion","elementos")
+                      "viscosidad2","zeta","suspension","suspension2","carga","instante","duracion","elementos","paso_ms")
 }
 
 
@@ -35,6 +35,8 @@ def validar(tipo, datos):
         if type(v) not in (int,float) or not lo<=v<=hi or (k=="elementos" and int(v)!=v):
             raise ValueError(f"{k}: se requiere un valor entre {lo} y {hi}")
         p[k]=int(v) if k=="elementos" else float(v)
+    if p["paso_ms"] not in (.5,1.):
+        raise ValueError("Escoge un paso de 0,5 o 1 ms")
     if p["instante"]>=p["duracion"]:
         raise ValueError("El escalón debe ser anterior a la duración")
     return p
@@ -50,26 +52,41 @@ def rk4(f,t,x,h):
     return [v+h*(aa+2*bb+2*cc+dd)/6 for v,aa,bb,cc,dd in zip(x,a,b,c,d)]
 
 
-def integrar(p, x, f, observar, valido, motivo):
-    # 1 ms; structural modal band verified across bounded parameter presets below.
-    n = round(p["duracion"]*1000)
-    cambio = round(p["instante"]*1000)
+C_ENERGIA = ["energia_J","trabajo_externo_J","disipacion_J","residuo_balance_J"]
+
+
+def integrar(p, x, f, observar, valido, motivo, energia, potencias):
+    dt=p["paso_ms"]/1000
+    n = round(p["duracion"]/dt)
+    cambio = min(n-1,round(p["instante"]/dt))
+    cada = round(.01/dt)
     filas, estado = [], "completo"
+    E0 = energia(x)
+    x = x+[0.,0.]  # integrate work and dissipation using the same RK stages
+    max_residuo=0.
+    def derivada(y, fuerza):
+        return f(y[:-2],fuerza)+list(potencias(y[:-2],fuerza))
     for i in range(n+1):
-        t=i/1000
+        t=i*dt
         if not all(isfinite(v) for v in x):
             raise ValueError("Estado numérico no finito")
-        if not valido(x):
+        fisico=x[:-2]
+        e=energia(fisico)
+        trabajo,disipada=x[-2:]
+        residuo=(e-E0)-trabajo+disipada
+        max_residuo=max(max_residuo,abs(residuo))
+        dentro=valido(fisico)
+        if i%cada == 0 or i in (cambio,n) or not dentro:
+            filas.append(observar(t,fisico)+[e,trabajo,disipada,residuo])
+        if not dentro:
             estado=motivo
-            filas.append(observar(t,x))
             break
-        if i%10 == 0 or i in (cambio,n):
-            filas.append(observar(t,x))
         if i<n:
             # Do not average an input discontinuity across one RK step.
             carga=p["carga"] if i>=cambio else 0.
-            x=rk4(lambda _,y:f(y,carga),t,x,.001)
-    return dict(muestras=filas, estado=estado, paso_s=.001)
+            x=rk4(lambda _,y:derivada(y,carga),t,x,dt)
+    return dict(muestras=filas, estado=estado, paso_s=dt,
+                instante_aplicado_s=cambio*dt,max_residuo_energia_J=max_residuo)
 
 
 def bola_viga(p):
@@ -86,16 +103,24 @@ def bola_viga(p):
     def ode(q,torque):
         x,alpha,eta,dx,da,de=q
         phi,slope=v.en(x)
-        return [dx,da,de,(mb*g*sin(alpha+eta*slope)-cr*dx)/me,
+        return [dx,da,de,(mb*g*(alpha+eta*slope)-cr*dx)/me,
                 (torque+mb*g*(x-L/2)-k*alpha-ca*da)/j,
                 (fm0+mb*g*(phi-1)-v.kk*eta-cd*de)/v.mm]
+    def energia(q):
+        x,alpha,eta,dx,da,de=q
+        phi,_=v.en(x)
+        return (.5*(me*dx**2+j*da**2+v.mm*de**2+k*alpha**2+v.kk*eta**2)
+                -mb*g*(x-L/2)*alpha-(fm0+mb*g*(phi-1))*eta)
+    def potencias(q,torque):
+        dx,da,de=q[3:]
+        return torque*da,cr*dx**2+ca*da**2+cd*de**2
     def observar(t,q):
         return [t,*q]
     resultado=integrar(p,[L/2,0.,fm0/v.kk,0.,0.,0.],ode,observar,
                        lambda q: 0<q[0]<L and abs(q[1])<.3 and abs(q[2])<L/15,
-                       "salida_del_riel_o_del_rango_de_pequena_flexion")
+                       "salida_del_riel_o_del_rango_de_pequena_flexion",energia,potencias)
     return resultado | dict(columnas=["t_s","posicion_m","inclinacion_rad","flecha_centro_m",
-                 "velocidad_m_s","velocidad_viga_rad_s","velocidad_flecha_m_s"], vigas=[v.exportar()],
+                 "velocidad_m_s","velocidad_viga_rad_s","velocidad_flecha_m_s"]+C_ENERGIA, vigas=[v.exportar()],
                  matrices=dict(orden=["x (m)","alpha (rad)","eta (m)"],
                      M=[[me,0,0],[0,j,0],[0,0,v.mm]],
                      D=[[cr,0,0],[0,ca,0],[0,0,cd]],
@@ -131,13 +156,19 @@ def pendulo_doble(p):
         q,dq=s[:4],s[4:]
         fuerza=[torque,0,0,0]
         return dq+resolver(M,[a-b-c for a,b,c in zip(fuerza,mv(D,dq),mv(KT,q))])
+    def energia(s):
+        q,dq=s[:4],s[4:]
+        return .5*(producto(dq,mv(M,dq))+producto(q,mv(KT,q)))
+    def potencias(s,torque):
+        dq=s[4:]
+        return torque*dq[0],producto(dq,mv(D,dq))
     def observar(t,s):
         return [t,*s,L1*s[0]+s[2]+L2*s[1]+s[3]]
     resultado=integrar(p,[.002,-.001,0,0,0,0,0,0],ode,observar,
                        lambda q: max(abs(q[0]),abs(q[1]))<.23 and max(abs(q[2]),abs(q[3]))<.015,
-                       "salida_de_la_zona_lineal")
+                       "salida_de_la_zona_lineal",energia,potencias)
     return resultado | dict(columnas=["t_s","theta1_rad","theta2_rad","flecha1_m","flecha2_m",
-               "vel1_rad_s","vel2_rad_s","vel_flecha1_m_s","vel_flecha2_m_s","punta_total_m"],
+               "vel1_rad_s","vel2_rad_s","vel_flecha1_m_s","vel_flecha2_m_s","punta_total_m"]+C_ENERGIA,
                vigas=[v1.exportar(),v2.exportar()],
                matrices=dict(orden=["theta1 (rad)","theta2 (rad)","eta1 (m)","eta2 (m)"],
                              M=M,D=D,K_elastica=K,K_gravitatoria=G,K_total=KT))

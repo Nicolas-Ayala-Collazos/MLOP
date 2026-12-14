@@ -57,3 +57,6 @@ validación modal separada. Para el brazo original con ROS 2 y Rust, ver
 
 Para experimentar con **bola sobre viga flexible y péndulo doble invertido**,
 abre la sección [Plantas por elementos finitos](plantas-fem.md) del mismo paquete.
+
+El mismo contenedor incluye el [cubo con rueda de reacción](cubo-inercial.md)
+en `http://localhost:8081/cubo`.

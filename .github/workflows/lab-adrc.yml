@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m unittest discover -s tests -p 'test_lab_*.py'
-      - run: node --check lab_adrc/web/app.js && node --check lab_adrc/web/fem.js
+      - run: node --check lab_adrc/web/app.js && node --check lab_adrc/web/fem.js && node --check lab_adrc/web/cubo.js
       - name: Build and run the local package
         run: |
           docker compose --profile lab config --quiet
@@ -36,6 +36,8 @@ jobs:
           for planta in bola_viga pendulo_doble; do
             curl -fsS -H 'Content-Type: application/json' -d "{\"planta\":\"$planta\",\"parametros\":{}}" http://127.0.0.1:8081/api/fem | python -c 'import json,sys; d=json.load(sys.stdin); assert d["vigas"] and d["matrices"]["M"] and len(d["muestras"])>20'
           done
+          curl -fsS http://127.0.0.1:8081/cubo -o /tmp/mlop-cubo.html
+          curl -fsS -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8081/api/cubo | python -c 'import json,sys; assert json.load(sys.stdin)["muestras"]'
           curl -fsS -H 'Content-Type: application/json' -d '{"gravedad":0}' http://127.0.0.1:8081/api/simular | python -c 'import json,sys; d=json.load(sys.stdin); assert d["parametros"]["gravedad"]==0 and len(d["ADRC"]["muestras"])>100'
       - if: always()
         run: |

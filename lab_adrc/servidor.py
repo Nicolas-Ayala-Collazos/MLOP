@@ -5,12 +5,14 @@ import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from .modelo import simular
+from .cubo import CUBO_AJUSTES, simular_cubo
 from .plantas_fem import AJUSTES, CAMPOS, simular_fem
 
 WEB = Path(__file__).with_name("web")
 RUTAS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/estilo.css": ("estilo.css", "text/css"),
-         "/fem": ("fem.html", "text/html"), "/fem.js": ("fem.js", "text/javascript")}
+         "/fem": ("fem.html", "text/html"), "/fem.js": ("fem.js", "text/javascript"),
+         "/cubo": ("cubo.html", "text/html"), "/cubo.js": ("cubo.js", "text/javascript")}
 
 
 class Lab(BaseHTTPRequestHandler):
@@ -33,6 +35,8 @@ class Lab(BaseHTTPRequestHandler):
         self.responder(code, json.dumps(datos, ensure_ascii=False, allow_nan=False).encode(), "application/json")
 
     def do_GET(self):
+        if self.path == "/api/cubo/config":
+            return self.json(200, CUBO_AJUSTES)
         if self.path == "/api/fem/config":
             return self.json(200, {"rangos": AJUSTES, "campos": CAMPOS})
         if self.path not in RUTAS:
@@ -41,7 +45,7 @@ class Lab(BaseHTTPRequestHandler):
         self.responder(200, (WEB/nombre).read_bytes(), tipo)
 
     def do_POST(self):
-        if self.path not in {"/api/simular", "/api/fem"}:
+        if self.path not in {"/api/simular", "/api/fem", "/api/cubo"}:
             return self.json(404, {"error": "Ruta no disponible"})
         host = self.headers.get("Host", "")
         origen = self.headers.get("Origin")
@@ -59,6 +63,8 @@ class Lab(BaseHTTPRequestHandler):
                 if not isinstance(datos, dict) or set(datos) != {"planta","parametros"} or not isinstance(datos["planta"],str):
                     raise ValueError("Especifica planta y parametros")
                 resultado = simular_fem(datos["planta"],datos["parametros"])
+            elif self.path == "/api/cubo":
+                resultado = simular_cubo(datos)
             else:
                 resultado = simular(datos)
         except (ValueError, OverflowError, TimeoutError) as e:

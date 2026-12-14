@@ -54,6 +54,22 @@ class ElementosFinitos(unittest.TestCase):
         self.assertNotEqual(r["estado"],"completo")
         self.assertLess(r["muestras"][-1][0],3)
 
+    def test_balance_energetico_y_convergencia_temporal(self):
+        for tipo in ("bola_viga","pendulo_doble"):
+            with self.subTest(tipo=tipo):
+                grueso=simular_fem(tipo,{})
+                fino=simular_fem(tipo,{"paso_ms":.5})
+                self.assertLess(grueso["max_residuo_energia_J"],1e-7)
+                self.assertLess(fino["max_residuo_energia_J"],grueso["max_residuo_energia_J"])
+                sin_forzar=simular_fem(tipo,{"carga":0})
+                e0=sin_forzar["muestras"][0][-4]
+                self.assertTrue(all(f[-3]==0 and f[-2]>=0 and f[-4]<=e0+1e-8
+                                    for f in sin_forzar["muestras"]))
+        conservativo=simular_fem("pendulo_doble",{"carga":0,"zeta":0,"viscosidad":0,"viscosidad2":0})
+        e0=conservativo["muestras"][0][-4]
+        self.assertGreater(abs(conservativo["muestras"][-1][1]),.01)
+        self.assertLess(max(abs(f[-4]-e0) for f in conservativo["muestras"]),1e-7)
+
     def test_pantalla_y_api(self):
         with HTTPServer(("127.0.0.1",0),Lab) as s:
             hilo=Thread(target=s.serve_forever,daemon=True)
@@ -72,6 +88,14 @@ class ElementosFinitos(unittest.TestCase):
                 r=c.getresponse()
                 self.assertEqual(r.status,200)
                 self.assertEqual(len(json.loads(r.read())["vigas"]),2)
+                c.request("GET","/cubo")
+                r=c.getresponse()
+                self.assertEqual(r.status,200)
+                r.read()
+                c.request("POST","/api/cubo","{}",h)
+                r=c.getresponse()
+                self.assertEqual(r.status,200)
+                self.assertEqual(json.loads(r.read())["estado"],"completo")
                 c.request("POST","/api/fem",'{"planta":[],"parametros":{}}',h)
                 r=c.getresponse()
                 self.assertEqual(r.status,400)

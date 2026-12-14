@@ -72,3 +72,34 @@ Cada ejecución crea un CSV de señales y un JSON con metadatos, modo y matrices
 
 Referencias: [elemento de viga, TU Delft](https://teachbooks.tudelft.nl/computational-modelling/structural_linear/euler_bernouilli.html)
 y [rodadura en ball-and-beam, Universidad de Michigan](https://ctms.engin.umich.edu/CTMS/index.php?example=BallBeam&section=SystemModeling).
+
+## Qué conserva la simulación
+
+![Primer modo de cada viga y trazas de energía del péndulo](assets/fem-modos-energia.svg)
+
+Regenera esta figura con `python -m lab_adrc.grafica_fem`.
+
+El caso de la bola usa un acoplamiento de ángulo y pendiente a primer orden,
+coherente entre la fuerza tangencial, el momento de la bola y la carga modal.
+Si `x` es la posición de la bola, `α` el giro de la viga y `η` la flecha,
+la contribución gravitatoria en la energía potencial de la bola es
+`-m·g·[(x − L/2)·α + η·φ(x)]`. Las fuerzas de acoplamiento salen como el
+gradiente negativo de ese mismo potencial; no se mezcla aquí un seno no lineal
+con los otros términos linealizados. Se suma también el peso propio de la viga.
+
+Las dos plantas calculan energía mecánica **E**, trabajo del torque externo
+**W** y disipación viscosa **Q**. Una integración consistente satisface
+**E(t) − E(0) = W(t) − Q(t)**, con un residuo numérico pequeño. El gráfico
+muestra las tres curvas; la tabla de señales permite seleccionar el residuo.
+En el caso conservativo el péndulo puede alejarse de su equilibrio invertido
+sin violar la conservación de energía: equilibrio inestable no es lo mismo que
+error de integración. La energía potencial tiene un origen arbitrario y puede
+ser negativa.
+
+El paso por defecto es 1 ms; repite con 0,5 ms para verificar sensibilidad
+numérica sin cambiar la malla. En los ensayos base, el residuo máximo a 1 ms
+fue aproximadamente 7,8×10⁻¹⁴ J en bola sobre viga y 3,0×10⁻⁹ J en el doble
+péndulo; al reducir el paso, ambos bajaron. Son controles sobre nuestras
+ecuaciones sintéticas, no una correlación contra hardware. La gráfica del
+modo conserva las posiciones de los nodos y usa amplitud normalizada, no mm
+de deformación real.

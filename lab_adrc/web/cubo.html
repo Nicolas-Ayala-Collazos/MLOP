@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MLOP | Cubo inercial</title><link rel="stylesheet" href="/estilo.css"><script src="/cubo.js" defer></script></head>
+<body><header><p class="marca">MLOP / LAB 03</p><h1>Equilibrio con una rueda de reacción</h1>
+<p>El motor acelera la rueda y aplica un torque opuesto al cubo. Simulación sobre una arista.</p></header>
+<nav class="enlace"><a href="/">← Laboratorio ADRC</a> · <a href="/fem">Plantas flexibles</a></nav>
+<main><form id="c-form"><h2>Ajusta el cubo</h2>
+<div class="preajustes"><button type="button" id="c-base">Base</button><button type="button" id="c-caida">Torque insuficiente</button></div>
+<fieldset><legend>Modelo y perturbación</legend><div id="c-campos" class="campos"></div></fieldset>
+<button class="primario" id="c-run" disabled>Simular</button><p id="c-estado" role="status"></p></form>
+<section><div class="tarjeta"><div class="titulo"><h2>Vista lateral</h2><span id="c-reloj"></span></div>
+<canvas id="c-vista" width="680" height="290" role="img" aria-label="Cubo sobre una arista y rueda de reacción en el centro"></canvas>
+<label for="c-tiempo">Tiempo simulado</label><div class="tiempo"><input type="range" id="c-tiempo" min="0" max="0" value="0"><button type="button" id="c-csv" disabled>Descargar CSV</button></div></div>
+<div class="tarjeta"><h2>Respuesta al impulso de torque</h2><label for="c-traza">Señal</label>
+<select id="c-traza"><option value="1">Ángulo del cubo (°)</option><option value="3">Velocidad de rueda (rad/s)</option><option value="5">Torque de motor (N·m)</option><option value="7">Residuo de energía (J)</option></select>
+<canvas id="c-graf" width="680" height="230" role="img" aria-label="Señal de respuesta del cubo"></canvas>
+<p class="nota">El impulso externo se aplica de 1,00 a 1,10 s. El ensayo termina al tocar otra cara (±45°); no modela el impacto.</p>
+</div></section></main></body></html>
