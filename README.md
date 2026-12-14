@@ -94,3 +94,10 @@ Desde la raíz del repo, en Codex CLI puedes invocar una por nombre. Por ejemplo
 ## Contribuciones
 
 Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
+
+## Laboratorio ADRC interactivo
+
+Compara PD y ADRC en un brazo rígido simulado. Ajusta carga, gravedad, viscosidad,
+perturbación y parámetros de control; revisa las curvas y descarga el CSV.
+Desde la raíz: `docker compose --profile lab up --build lab-adrc` y abre
+`http://localhost:8081`. [Guía y experimentos](docs/lab-adrc.md).
