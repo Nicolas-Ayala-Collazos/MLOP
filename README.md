@@ -1,4 +1,4 @@
-# MLOP | Banco de pruebas para comunicación entre agentes
+# MLOP | Mensajería Ligera y Orquestación Predictiva
 
 ¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.
 
@@ -9,7 +9,13 @@
 
 El caso de ejemplo es un flujo MLOps para priorizar inspecciones de **200 tramos ficticios** con una regresión logística. No se conecta a sistemas eléctricos, no utiliza datos reales y no requiere GPU ni claves de API.
 
-**English summary:** A reproducible agent-communication testbed. A compact protocol separates predicted next messages from confirmed handoffs, using a synthetic grid-inspection workflow as the example. It is not a production grid tool.
+**English summary:** MLOP is a Spanish acronym for *Lightweight Messaging and Predictive Orchestration*. It is a reproducible agent-communication testbed. A compact protocol separates predicted next messages from confirmed handoffs, using a synthetic grid-inspection workflow as the example. It is not a production grid tool.
+
+## ¿Por qué MLOP?
+
+**Mensajería Ligera** porque intercambiamos códigos cortos sin perder la información necesaria. **Orquestación Predictiva** porque un grafo limita las transiciones válidas y un tensor anticipa la próxima acción, sin sustituir la confirmación del receptor. Si se interrumpe el canal, el agente de respaldo verifica el estado antes de reanudar o detener la misión.
+
+**MLOP no es una abreviación de MLOps** (*Machine Learning Operations*). MLOps es la disciplina de operar modelos de aprendizaje automático; aquí es uno de los casos de ejemplo. El foco de MLOP es cómo se comunican y coordinan los agentes.
 
 ## Reproduce la demo
 
