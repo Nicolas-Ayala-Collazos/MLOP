@@ -1,1 +1,38 @@
-# MLOP
+# MLOP | Priorización de tramos eléctricos con MLOps
+
+Demo educativa reproducible para aprender a priorizar inspecciones cuando solo puedes revisar un número limitado de tramos. Genera **200 tramos ficticios**, valida sus datos, entrena una regresión logística y ordena tramos por su puntaje estimado de falla. No requiere GPU, datos de una empresa eléctrica ni claves de API.
+
+**English summary:** A reproducible ML demo for ranking fictional distribution-line segments under a limited inspection budget. It exercises synthetic data generation, input validation, model evaluation, and batch inference. It is not a production grid tool.
+
+## Reproduce la demo
+
+Python 3.12. Desde la raíz del repositorio:
+
+```bash
+python -m venv .venv
+# Activa el entorno: Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python src/generar_datos.py
+python src/validar_datos.py
+python src/entrenar.py
+python src/predecir.py
+python -m unittest discover -s tests -v
+```
+
+`reports/metricas.json` contiene las métricas; `reports/ranking_prueba.csv` y `reports/predicciones_nuevas.csv` contienen el ranking de evaluación y los tres ejemplos de inferencia. `models/modelo.joblib` se genera localmente; carga únicamente artefactos de confianza.
+
+## Qué se mide
+
+| Resultado en una corrida sintética | Valor |
+| --- | ---: |
+| Tramos para entrenamiento / prueba | 160 / 40 |
+| Fallas simuladas dentro del top 10 | 5 de 10 |
+| Precision@10 | 50 % |
+| Precision@10 esperada al seleccionar al azar | 30 % |
+
+El modelo usa lluvia reciente, vegetación, conteo histórico de fallas y días desde mantenimiento. El escalado se ajusta solo con el conjunto de entrenamiento. El resultado corresponde a una semilla fija y un solo conjunto de prueba: **no mide el desempeño sobre una red real**. Antes de cualquier validación operativa harían falta datos autorizados, evaluación temporal y análisis de calibración.
+
+## Contribuciones
+
+Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
