@@ -33,6 +33,12 @@ python -m unittest discover -s tests -v
 
 El modelo usa lluvia reciente, vegetación, conteo histórico de fallas y días desde mantenimiento. El escalado se ajusta solo con el conjunto de entrenamiento. El resultado corresponde a una semilla fija y un solo conjunto de prueba: **no mide el desempeño sobre una red real**. Antes de cualquier validación operativa harían falta datos autorizados, evaluación temporal y análisis de calibración.
 
+## Comunicación entre agentes: dialecto de grados
+
+Ejecuta `python src/demo_agentes.py` para correr la misma demo con tres agentes locales: generador, validador y priorizador. Se pasan el turno mediante **0° → 90° → 180°**; **270°** detiene la corrida cuando falla una etapa. El resultado queda en `reports/mensajes_grados.jsonl` para revisión. Un tensor pequeño estima el siguiente grado antes de cada etapa; el pronóstico queda en `reports/predicciones_grados.jsonl` y no reemplaza el mensaje confirmado. Son roles deterministas, no agentes LLM.
+
+Consulta el [diccionario y formato de mensajes](docs/dialecto-grados.md) para que otra implementación pueda hablar el mismo dialecto.
+
 ## Contribuciones
 
 Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
