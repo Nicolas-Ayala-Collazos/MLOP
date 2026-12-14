@@ -1,25 +1,26 @@
 """Three real ROS 2 nodes coordinating only a synthetic waypoint robot."""
 import argparse
 import json
+import re
 import time
 from uuid import uuid4
 
 from relevo_core import A, B, COORDS, META, Orden, Planificador, RobotSimulado, compacto
 
 
-def ejecutar(escenario, formato, tiempo_max, prevision=True):
+def ejecutar(escenario, formato, tiempo_max, prevision=True, externo=False, id_mision=None):
     import rclpy
     from geometry_msgs.msg import PoseStamped
     from rclpy.executors import SingleThreadedExecutor
     from std_msgs.msg import String
 
-    mision = uuid4().hex[:8]
+    mision = id_mision or uuid4().hex[:8]
     prefijo = "/mlop_sim/m" + mision
     rclpy.init()
     ejec = SingleThreadedExecutor()
-    nodos = [rclpy.create_node(nombre + "_" + mision)
-              for nombre in ("robot_simulado", "agente_a", "agente_b")]
-    robot, n_a, n_b = nodos
+    nombres = ["robot_simulado", "agente_a"] + ([] if externo else ["agente_b"])
+    nodos = [rclpy.create_node(nombre + "_" + mision) for nombre in nombres]
+    robot, n_a = nodos[:2]
     modelo = RobotSimulado(mision, escenario)
     agente_a, agente_b = Planificador(A), Planificador(B, prevision=prevision)
     estados = robot.create_publisher(String, prefijo + "/estado", 10)
@@ -27,6 +28,7 @@ def ejecutar(escenario, formato, tiempo_max, prevision=True):
     marca_inicio = marca_fallo = marca_relevo = None
     textos = []
     hechos = []
+    ordenes_b_aceptadas = 0
 
     def publicar():
         estado = modelo.estado()
@@ -39,7 +41,7 @@ def ejecutar(escenario, formato, tiempo_max, prevision=True):
         poses.publish(pose)
 
     def recibir(mensaje):
-        nonlocal marca_inicio, marca_fallo, marca_relevo
+        nonlocal marca_inicio, marca_fallo, marca_relevo, ordenes_b_aceptadas
         try:
             orden = Orden.leer(mensaje.data)
         except (TypeError, ValueError):
@@ -47,6 +49,8 @@ def ejecutar(escenario, formato, tiempo_max, prevision=True):
         antes = modelo.grado
         if not modelo.recibir(orden):
             return
+        textos.append(mensaje.data)
+        ordenes_b_aceptadas += int(orden.agente == B)
         ahora = time.monotonic_ns()
         if marca_inicio is None:
             marca_inicio = ahora
@@ -77,14 +81,14 @@ def ejecutar(escenario, formato, tiempo_max, prevision=True):
             orden = agente.observar(estado_actual)
             if orden:
                 texto = orden.dialecto() if formato == "grados" else orden.explicito()
-                textos.append(texto)
                 salida.publish(String(data=texto))
 
         nodo.create_subscription(String, prefijo + "/estado", observar, 10)
         nodo.create_timer(0.05, decidir)
 
     configurar(n_a, agente_a)
-    configurar(n_b, agente_b)
+    if not externo:
+        configurar(nodos[2], agente_b)
     for nodo in nodos:
         ejec.add_node(nodo)
     hasta = time.monotonic() + tiempo_max
@@ -94,11 +98,17 @@ def ejecutar(escenario, formato, tiempo_max, prevision=True):
                 break
             ejec.spin_once(timeout_sec=0.1)
         ahora = time.monotonic_ns()
+        if externo and (modelo.posicion == META or modelo.agente is None):
+            # Give the external subscriber time to receive the terminal state.
+            for _ in range(5):
+                publicar()
+                ejec.spin_once(timeout_sec=0.1)
         resumen = {
             "escenario": escenario, "formato": formato, "prevision": prevision, "traza": modelo.traza,
             "llego": modelo.posicion == META, "detenido": modelo.agente is None,
-            "previsiones_utilizadas": agente_b.usos_de_prevision, "eventos_confirmados": hechos,
-            "ordenes_enviadas": len(textos),
+            "previsiones_utilizadas": None if externo else agente_b.usos_de_prevision,
+            "ordenes_b_aceptadas": ordenes_b_aceptadas, "eventos_confirmados": hechos,
+            "ordenes_aceptadas": len(textos),
             "bytes_utf8_ordenes": sum(len(t.encode()) for t in textos),
             "duracion_desde_primera_orden_ms": None if marca_inicio is None else (ahora-marca_inicio)/1e6,
             "recuperacion_ms": None if marca_relevo is None else (marca_relevo-marca_fallo)/1e6,
@@ -124,10 +134,17 @@ def main():
     p.add_argument("--formato", choices=("grados", "json"), default="grados")
     p.add_argument("--timeout", type=float, default=15)
     p.add_argument("--sin-prevision", action="store_true")
+    p.add_argument("--agente-b-externo", action="store_true")
+    p.add_argument("--mision", help="ID de 8 hexadecimales compartido con Rust")
     args = p.parse_args()
+    if args.mision and not re.fullmatch(r"[0-9a-f]{8}", args.mision):
+        p.error("--mision requiere ocho hexadecimales en minúscula")
+    if args.agente_b_externo and not args.mision:
+        p.error("--agente-b-externo requiere --mision")
     if not 0 < args.timeout <= 60:
         p.error("--timeout debe estar entre 0 y 60 s")
-    r = ejecutar(args.escenario, args.formato, args.timeout, not args.sin_prevision)
+    r = ejecutar(args.escenario, args.formato, args.timeout, not args.sin_prevision,
+                 args.agente_b_externo, args.mision)
     print(json.dumps(r, ensure_ascii=False, indent=2))
     return 0 if (r["detenido"] if args.escenario == "aislado" else r["llego"]) else 1
 

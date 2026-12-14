@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "examples/ros2/relevo_*.py"
+      - "examples/ros2/rust_relevo/**"
       - ".github/workflows/ros2-demo.yml"
   workflow_dispatch:
 
@@ -28,4 +29,36 @@ jobs:
             python3 -B examples/ros2/relevo_nodos.py --escenario aislado > /tmp/aislado.json
             cat /tmp/normal.json /tmp/grados.json /tmp/explicito.json /tmp/aislado.json
             python3 -c "import json; from pathlib import Path; n,g,e,i=[json.loads(Path(\"/tmp/\"+p+\".json\").read_text()) for p in (\"normal\",\"grados\",\"explicito\",\"aislado\")]; assert n[\"traza\"]==[\"inicio\",\"cruce\",\"directo\",\"meta\"]; assert g[\"traza\"]==e[\"traza\"]==[\"inicio\",\"cruce\",\"desvio\",\"meta\"]; assert i[\"detenido\"] and i[\"traza\"]==[\"inicio\",\"cruce\"]; assert g[\"bytes_utf8_ordenes\"] < e[\"bytes_utf8_ordenes\"]"
+          '
+
+  python-rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test Rust backup agent
+        run: |
+          cargo test --manifest-path examples/ros2/rust_relevo/Cargo.toml
+          cargo build --manifest-path examples/ros2/rust_relevo/Cargo.toml
+      - name: Exchange real ROS 2 DDS messages across Python and Rust processes
+        run: |
+          docker run --rm -v "$PWD:/work:ro" -w /work ros:jazzy-ros-base bash -ec '
+            source /opt/ros/jazzy/setup.bash
+            export ROS_DOMAIN_ID=41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+            bin=./examples/ros2/rust_relevo/target/debug/mlop-ros2-relevo
+            "$bin" abcd0123 >/tmp/rust-fallo.log 2>&1 &
+            rust_pid=$!
+            trap "kill $rust_pid 2>/dev/null || true" EXIT
+            python3 -B examples/ros2/relevo_nodos.py --escenario fallo --agente-b-externo --mision abcd0123 --timeout 35 >/tmp/python-fallo.json || { cat /tmp/python-fallo.json /tmp/rust-fallo.log; exit 1; }
+            wait "$rust_pid" || { cat /tmp/rust-fallo.log; exit 1; }
+            cat /tmp/python-fallo.json /tmp/rust-fallo.log
+            "$bin" abcd0124 >/tmp/rust-aislado.log 2>&1 &
+            rust_pid=$!
+            trap "kill $rust_pid 2>/dev/null || true" EXIT
+            python3 -B examples/ros2/relevo_nodos.py --escenario aislado --agente-b-externo --mision abcd0124 --timeout 35 >/tmp/python-aislado.json || { cat /tmp/python-aislado.json /tmp/rust-aislado.log; exit 1; }
+            wait "$rust_pid" || { cat /tmp/rust-aislado.log; exit 1; }
+            cat /tmp/python-aislado.json /tmp/rust-aislado.log
+            python3 -c "import json; from pathlib import Path; f,i=[json.loads(Path(p).read_text()) for p in (\"/tmp/python-fallo.json\",\"/tmp/python-aislado.json\")]; assert f[\"llego\"] and f[\"traza\"]==[\"inicio\",\"cruce\",\"desvio\",\"meta\"] and f[\"ordenes_b_aceptadas\"]==2; assert i[\"detenido\"] and i[\"traza\"]==[\"inicio\",\"cruce\"] and i[\"ordenes_b_aceptadas\"]==0"
           '
