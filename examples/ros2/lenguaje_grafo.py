@@ -1,10 +1,12 @@
 """Graph-constrained predictive codec for the simulated movement event stream."""
 
 import argparse
+from copy import deepcopy
 import json
 
 import numpy as np
-from movimiento import ESCENARIOS, META, simular
+from guardia_mision import DesvioMision, GuardiaMision
+from movimiento import DIRECTO, ESCENARIOS, META, simular
 
 CODEC = 1  # Bump when the contract, action order, or predictive tensor changes.
 ACCIONES = {
@@ -96,7 +98,7 @@ class Canal:
         self.avanzar(accion)
         return paquete
 
-    def recibir(self, paquete):
+    def recibir(self, paquete, validar=None):
         if (not isinstance(paquete, list) or len(paquete) not in (4, 5)
                 or any(type(x) is not int for x in paquete[:3])
                 or paquete[:3] != [CODEC, self.secuencia, INDICE[self.anterior]]):
@@ -129,6 +131,8 @@ class Canal:
                 or (accion == "destino_confirmado" and
                     (evento["pose"] != META or evento["ultima_confirmada"] != META))):
             raise CanalDesincronizado("Grado o llegada incompatible con la acción")
+        if validar is not None:
+            validar(evento)
         self.avanzar(accion)
         return evento
 
@@ -180,29 +184,68 @@ def probar(escenario, perder=None):
     return salida
 
 
-def integrar_mision(escenario, perder=None, recuperar=True):
-    """Exchange and confirm each simulated event before executing its next step."""
+def integrar_mision(escenario, perder=None, recuperar=True, desviar=None, persistente=False):
+    """Exchange each event before executing its next simulated step."""
     if perder is not None and (type(perder) is not int or perder < 1):
         raise ValueError("Secuencia de pérdida no válida")
+    if desviar not in (None, "meta", "orden") or (desviar is not None and escenario != "perdida_enlace"):
+        raise ValueError("Los desvíos de prueba requieren el escenario perdida_enlace")
     tensor = entrenar_tensor()
     explicito, predictivo, receptor = (Canal(tensor) for _ in range(3))
-    perdidos, retransmitidos = [], []
+    guardia = GuardiaMision()
+    perdidos, retransmitidos, revisiones = [], [], []
+    inyectado = False
+
+    def desviar_paquete(paquete):
+        copia = deepcopy(paquete)
+        if desviar == "meta":
+            copia[-1][4][-1] = DIRECTO
+        else:
+            copia[-1][5] = DIRECTO
+        return copia
 
     def enviar(evento):
+        nonlocal inyectado
         compacto_pred = predictivo.transmitir(evento)
         compacto_exp = explicito.transmitir(evento, False)
         secuencia = evento["secuencia"]
+        paquete = compacto_pred
         if secuencia == perder:
             perdidos.append(secuencia)
             if not recuperar:
                 return None
             retransmitidos.append(secuencia)
-            return receptor.recibir(compacto_exp)
-        return receptor.recibir(compacto_pred)
+            paquete = compacto_exp
+        ahora = (not inyectado and evento["emisor"] == "B"
+                 and ((desviar == "meta" and evento["accion"] == "ruta_propuesta")
+                      or (desviar == "orden" and evento["accion"] == "orden_de_paso")))
+        if ahora:
+            inyectado = True
+            paquete = desviar_paquete(paquete)
+        try:
+            return receptor.recibir(paquete, validar=guardia.validar)
+        except (DesvioMision, CanalDesincronizado) as exc:
+            revisiones.append({"secuencia": secuencia, "intento": 1,
+                               "resultado": "rechazado", "motivo": str(exc)})
+            if not recuperar:
+                return None
+        # One explicit resend, at most. No agent invents a correction.
+        retransmitidos.append(secuencia)
+        segundo = desviar_paquete(compacto_exp) if ahora and persistente else compacto_exp
+        try:
+            corregido = receptor.recibir(segundo, validar=guardia.validar)
+        except (DesvioMision, CanalDesincronizado) as exc:
+            revisiones.append({"secuencia": secuencia, "intento": 2,
+                               "resultado": "detenido", "motivo": str(exc)})
+            return None
+        revisiones.append({"secuencia": secuencia, "intento": 2, "resultado": "corregido"})
+        return corregido
 
     resultado = simular(escenario, transmitir=enviar)
-    resultado.update(paquetes_perdidos=perdidos, paquetes_retransmitidos=retransmitidos)
+    resultado.update(paquetes_perdidos=perdidos, paquetes_retransmitidos=retransmitidos,
+                     revisiones=revisiones)
     return resultado
+
 
 
 if __name__ == "__main__":
@@ -211,10 +254,17 @@ if __name__ == "__main__":
     cli.add_argument("--perder-paquete", type=int)
     cli.add_argument("--integrado", action="store_true", help="Ejecuta la misión usando el canal.")
     cli.add_argument("--sin-reintento", action="store_true")
+    cli.add_argument("--desviar", choices=("meta", "orden"), help="Inyecta una contradicción ficticia.")
+    cli.add_argument("--persistente", action="store_true", help="Repite el desvío al revisar.")
     args = cli.parse_args()
-    if args.sin_reintento and not args.integrado:
-        cli.error("--sin-reintento requiere --integrado")
-    salida = (integrar_mision(args.escenario, args.perder_paquete, not args.sin_reintento)
+    if (args.sin_reintento or args.desviar or args.persistente) and not args.integrado:
+        cli.error("Las opciones de revisión requieren --integrado")
+    if args.persistente and not args.desviar:
+        cli.error("--persistente requiere --desviar")
+    if args.desviar and args.escenario != "perdida_enlace":
+        cli.error("--desviar requiere --escenario perdida_enlace")
+    salida = (integrar_mision(args.escenario, args.perder_paquete, not args.sin_reintento,
+                              args.desviar, args.persistente)
               if args.integrado else probar(args.escenario, args.perder_paquete))
     print(json.dumps(salida, indent=2, ensure_ascii=False))
 

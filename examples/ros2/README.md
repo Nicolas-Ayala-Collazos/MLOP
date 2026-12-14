@@ -52,6 +52,17 @@ La primera corrida recupera la orden del desvío y llega a la meta. Sin reintent
 
 Este códec opera sobre una **misión simulada**. La prueba usa un solo flujo ordenado con una versión de modelo compartida, no un protocolo de transporte desplegado ni protección frente a remitentes maliciosos. No está conectado a Nav2 ni autoriza movimiento físico.
 
+## Revisión acotada de mensajes y objetivo
+
+Antes de aceptar una orden, la guardia coteja **la meta original**, el siguiente paso de la ruta aceptada, el agente que tiene el turno y la última pose confirmada. Cambiar de ruta no cambia la meta. Si un mensaje contradice esos datos, no adelanta la secuencia: pide **un solo reenvío explícito**. Si el segundo mensaje sigue contradiciendo la misión, se detiene sin ejecutar la orden ni declarar llegada.
+
+```bash
+python examples/ros2/lenguaje_grafo.py --integrado --desviar meta
+python examples/ros2/lenguaje_grafo.py --integrado --desviar orden --persistente
+```
+
+La primera prueba inyecta una ruta con otra meta, rechaza ese paquete y acepta la ruta original retransmitida. La segunda inyecta dos veces un paso distinto al plan: el robot se queda en el cruce. El resultado registra cada revisión en `revisiones`. Son reglas explícitas para mensajes estructurados simulados; no evalúan intención en lenguaje libre ni autentican a remitentes reales.
+
 ## Demo complementaria: observar los mensajes de inspección
 
 Imagina un robot terrestre en una pista de práctica. La cámara captura una **etiqueta ficticia** de un tramo, el validador revisa la captura y el supervisor deja el informe para una persona. Este ejemplo representa esos pasos con eventos sintéticos: no hay cámara real, Gazebo, control de motores ni conexión a una subestación.
