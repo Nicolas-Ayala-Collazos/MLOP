@@ -1,8 +1,14 @@
-# MLOP | Priorización de tramos eléctricos con MLOps
+# MLOP | Banco de pruebas para comunicación entre agentes
 
-Demo educativa reproducible para aprender a priorizar inspecciones cuando solo puedes revisar un número limitado de tramos. Genera **200 tramos ficticios**, valida sus datos, entrena una regresión logística y ordena tramos por su puntaje estimado de falla. No requiere GPU, datos de una empresa eléctrica ni claves de API.
+¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.
 
-**English summary:** A reproducible ML demo for ranking fictional distribution-line segments under a limited inspection budget. It exercises synthetic data generation, input validation, model evaluation, and batch inference. It is not a production grid tool.
+- **Dialecto de grados:** los agentes se pasan el turno con mensajes compactos, como `90°` para «datos validados».
+- **Pronóstico auditable:** un tensor anticipa el próximo grado y registra la predicción por separado de la confirmación real.
+- **Prueba de rutas en revisión:** el [laboratorio de la red radial](https://github.com/Nicolas-Ayala-Collazos/MLOP/pull/1) compara enlace directo, respaldo y aislamiento.
+
+El caso de ejemplo es un flujo MLOps para priorizar inspecciones de **200 tramos ficticios** con una regresión logística. No se conecta a sistemas eléctricos, no utiliza datos reales y no requiere GPU ni claves de API.
+
+**English summary:** A reproducible agent-communication testbed. A compact protocol separates predicted next messages from confirmed handoffs, using a synthetic grid-inspection workflow as the example. It is not a production grid tool.
 
 ## Reproduce la demo
 
