@@ -28,6 +28,19 @@ python examples/ros2/movimiento.py --escenario sin_pose
 
 Con Jazzy activo y `geometry_msgs` instalado, añade `--ros` para publicar el recorrido simulado. En RViz puedes usar el marco fijo `map` y una visualización Pose enlazada a `/mlop/movimiento/demo_pose`. El tópico `/mlop/movimiento/eventos` muestra el intercambio entre los roles A y B. Es una reproducción por puntos en un nodo visualizador; no ejecuta dos planificadores ROS independientes, no usa Nav2 y no emite órdenes de motor.
 
+## Lenguaje de grafo y compresión predictiva
+
+El grafo indica las transiciones válidas, por ejemplo `orden_de_paso → paso_simulado`. Un tensor **fase (A/B) × acción anterior × próxima acción** aprende frecuencias de trazas ficticias y anticipa la acción siguiente. El emisor omite el nombre de la acción **solo si la acción que va a enviar coincide con la predicción compartida**. En otro caso envía su código explícito. Cada paquete conserva versión, secuencia y estado previo; se reconstruyen todos los campos de la traza.
+
+```bash
+python examples/ros2/lenguaje_grafo.py
+python examples/ros2/lenguaje_grafo.py --escenario perdida_enlace --perder-paquete 4
+```
+
+La prueba descarta un paquete: el receptor **rechaza el siguiente** sin avanzar, recibe la retransmisión explícita del faltante y luego continúa. No convierte un pronóstico en una orden. El informe compara JSON original, compacto explícito y compacto predictivo por bytes UTF-8; también muestra tokens `o200k_base` si `tiktoken` y la codificación están disponibles localmente. La simulación es una prueba de ida y vuelta con las mismas familias de escenarios que alimentan el tensor, no una medición de generalización.
+
+Este códec opera sobre una **traza simulada**. La prueba usa un solo flujo ordenado con una versión de modelo compartida, no un protocolo de transporte desplegado ni protección frente a remitentes maliciosos. No está conectado a Nav2 ni autoriza movimiento físico.
+
 ## Demo complementaria: observar los mensajes de inspección
 
 Imagina un robot terrestre en una pista de práctica. La cámara captura una **etiqueta ficticia** de un tramo, el validador revisa la captura y el supervisor deja el informe para una persona. Este ejemplo representa esos pasos con eventos sintéticos: no hay cámara real, Gazebo, control de motores ni conexión a una subestación.
