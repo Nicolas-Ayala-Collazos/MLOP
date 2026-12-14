@@ -1,0 +1,31 @@
+name: ROS 2 Jazzy demo
+on:
+  pull_request:
+    paths:
+      - "examples/ros2/relevo_*.py"
+      - ".github/workflows/ros2-demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jazzy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run three real nodes in the official Jazzy container
+        run: |
+          docker run --rm -v "$PWD:/work:ro" -w /work ros:jazzy-ros-base bash -ec '
+            source /opt/ros/jazzy/setup.bash
+            export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+            python3 -B examples/ros2/relevo_nodos.py --escenario normal > /tmp/normal.json
+            python3 -B examples/ros2/relevo_nodos.py --escenario fallo --formato grados > /tmp/grados.json
+            python3 -B examples/ros2/relevo_nodos.py --escenario fallo --formato json --sin-prevision > /tmp/explicito.json
+            python3 -B examples/ros2/relevo_nodos.py --escenario aislado > /tmp/aislado.json
+            cat /tmp/normal.json /tmp/grados.json /tmp/explicito.json /tmp/aislado.json
+            python3 -c "import json; from pathlib import Path; n,g,e,i=[json.loads(Path(\"/tmp/\"+p+\".json\").read_text()) for p in (\"normal\",\"grados\",\"explicito\",\"aislado\")]; assert n[\"traza\"]==[\"inicio\",\"cruce\",\"directo\",\"meta\"]; assert g[\"traza\"]==e[\"traza\"]==[\"inicio\",\"cruce\",\"desvio\",\"meta\"]; assert i[\"detenido\"] and i[\"traza\"]==[\"inicio\",\"cruce\"]; assert g[\"bytes_utf8_ordenes\"] < e[\"bytes_utf8_ordenes\"]"
+          '
