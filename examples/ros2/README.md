@@ -1,5 +1,7 @@
 # Ejemplo ROS 2: recuperar el recorrido de un robot
 
+Para ver cómo se reparten las decisiones entre los agentes, consulta el [diagrama del relevo y su guía de verificación](../../docs/flujo-mision.md).
+
 ## Demo principal: el agente B termina el movimiento
 
 El **agente A** lleva el robot de `inicio` a `cruce`. La misión original era `inicio → cruce → directo → meta`. Si A pierde comunicación, **B pide la posición al robot por un canal alterno simulado**, vuelve a calcular una ruta que evite el tramo no disponible y conserva la misma meta: `cruce → desvío → meta`.
