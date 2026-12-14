@@ -1,4 +1,34 @@
-# Ejemplo ROS 2: robot de inspección de tramos
+# Ejemplo ROS 2: recuperar el recorrido de un robot
+
+## Demo principal: el agente B termina el movimiento
+
+El **agente A** lleva el robot de `inicio` a `cruce`. La misión original era `inicio → cruce → directo → meta`. Si A pierde comunicación, **B pide la posición al robot por un canal alterno simulado**, vuelve a calcular una ruta que evite el tramo no disponible y conserva la misma meta: `cruce → desvío → meta`.
+
+```mermaid
+flowchart LR
+  I[Inicio] --> C[Cruce]
+  C --> D[Paso directo]
+  D --> M[Meta]
+  C -. alternativa .-> R[Desvío]
+  D -. alternativa si ya cruzó .-> R
+  R --> M
+```
+
+- **Enlace perdido:** B verifica que el robot quedó en el cruce y toma el desvío.
+- **Confirmación perdida:** el robot sí llegó al paso directo, pero A no lo sabía. B verifica dónde está antes de replantear; no repite el paso.
+- **Sin confirmación de posición o sin camino:** el robot simulado se detiene en el cruce; no se emite éxito.
+
+La pérdida de comunicación y el bloqueo de una ruta son condiciones diferentes. Para probar un cambio de ruta la demo simula ambas; si solo se pierde el enlace, una ruta física podría seguir siendo viable. El protocolo `movimiento/1` registra `0°` (pose confirmada), `90°` (ruta propuesta), `180°` (llegada confirmada) y `270°` (incidencia o parada). No reutiliza a escondidas los significados del protocolo de datos.
+
+```bash
+python examples/ros2/movimiento.py --escenario perdida_enlace
+python examples/ros2/movimiento.py --escenario ack_perdido
+python examples/ros2/movimiento.py --escenario sin_pose
+```
+
+Con Jazzy activo y `geometry_msgs` instalado, añade `--ros` para publicar el recorrido simulado. En RViz puedes usar el marco fijo `map` y una visualización Pose enlazada a `/mlop/movimiento/demo_pose`. El tópico `/mlop/movimiento/eventos` muestra el intercambio entre los roles A y B. Es una reproducción por puntos en un nodo visualizador; no ejecuta dos planificadores ROS independientes, no usa Nav2 y no emite órdenes de motor.
+
+## Demo complementaria: observar los mensajes de inspección
 
 Imagina un robot terrestre en una pista de práctica. La cámara captura una **etiqueta ficticia** de un tramo, el validador revisa la captura y el supervisor deja el informe para una persona. Este ejemplo representa esos pasos con eventos sintéticos: no hay cámara real, Gazebo, control de motores ni conexión a una subestación.
 
