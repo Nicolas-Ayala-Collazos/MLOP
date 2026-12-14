@@ -3,14 +3,14 @@ on:
   pull_request:
     paths:
       - 'lab_adrc/**'
-      - tests/test_lab_adrc.py
+      - 'tests/test_lab_*.py'
       - compose.yaml
       - .github/workflows/lab-adrc.yml
   push:
     branches: [main]
     paths:
       - 'lab_adrc/**'
-      - tests/test_lab_adrc.py
+      - 'tests/test_lab_*.py'
       - compose.yaml
       - .github/workflows/lab-adrc.yml
 permissions:
@@ -23,8 +23,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: python -m unittest discover -s tests -p test_lab_adrc.py
-      - run: node --check lab_adrc/web/app.js
+      - run: python -m unittest discover -s tests -p 'test_lab_*.py'
+      - run: node --check lab_adrc/web/app.js && node --check lab_adrc/web/fem.js
       - name: Build and run the local package
         run: |
           docker compose --profile lab config --quiet
@@ -32,6 +32,10 @@ jobs:
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8081/ -o /tmp/mlop-index.html
           grep 'Laboratorio ADRC' /tmp/mlop-index.html
           curl -fsS http://127.0.0.1:8081/app.js | grep '/api/simular'
+          curl -fsS http://127.0.0.1:8081/fem | grep 'elementos finitos'
+          for planta in bola_viga pendulo_doble; do
+            curl -fsS -H 'Content-Type: application/json' -d "{\"planta\":\"$planta\",\"parametros\":{}}" http://127.0.0.1:8081/api/fem | python -c 'import json,sys; d=json.load(sys.stdin); assert d["vigas"] and d["matrices"]["M"] and len(d["muestras"])>20'
+          done
           curl -fsS -H 'Content-Type: application/json' -d '{"gravedad":0}' http://127.0.0.1:8081/api/simular | python -c 'import json,sys; d=json.load(sys.stdin); assert d["parametros"]["gravedad"]==0 and len(d["ADRC"]["muestras"])>100'
       - if: always()
         run: |

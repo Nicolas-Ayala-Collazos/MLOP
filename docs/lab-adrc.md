@@ -54,3 +54,6 @@ idealizada; no son una trayectoria realizable por el brazo del URDF. Los
 siguientes pasos son una planta en Gazebo/ROS 2 y una variante flexible con
 validación modal separada. Para el brazo original con ROS 2 y Rust, ver
 [la otra demo](docker-brazo.md).
+
+Para experimentar con **bola sobre viga flexible y péndulo doble invertido**,
+abre la sección [Plantas por elementos finitos](plantas-fem.md) del mismo paquete.

@@ -15,3 +15,7 @@ description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy
   `docker compose --profile lab up --build lab-adrc`. Comprueba la página en
   `http://localhost:8081`, el preset de saturación y el CSV. No atribuyas esta
   prueba sintética 2D a Gazebo, ROS 2, FEA ni a hardware.
+- Para las plantas flexibles, lee [la guía FEM](../../../docs/plantas-fem.md).
+  Ejecuta `python -m unittest discover -s tests -p 'test_lab_*.py'` y prueba
+  `/fem` en el servicio del laboratorio. Valida flecha, frecuencia y convergencia
+  antes de presentar gráficas, y separa los modos aislados de los del conjunto.

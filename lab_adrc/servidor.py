@@ -5,10 +5,12 @@ import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from .modelo import simular
+from .plantas_fem import AJUSTES, CAMPOS, simular_fem
 
 WEB = Path(__file__).with_name("web")
 RUTAS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-         "/estilo.css": ("estilo.css", "text/css")}
+         "/estilo.css": ("estilo.css", "text/css"),
+         "/fem": ("fem.html", "text/html"), "/fem.js": ("fem.js", "text/javascript")}
 
 
 class Lab(BaseHTTPRequestHandler):
@@ -31,13 +33,15 @@ class Lab(BaseHTTPRequestHandler):
         self.responder(code, json.dumps(datos, ensure_ascii=False, allow_nan=False).encode(), "application/json")
 
     def do_GET(self):
+        if self.path == "/api/fem/config":
+            return self.json(200, {"rangos": AJUSTES, "campos": CAMPOS})
         if self.path not in RUTAS:
             return self.json(404, {"error": "Ruta no disponible"})
         nombre, tipo = RUTAS[self.path]
         self.responder(200, (WEB/nombre).read_bytes(), tipo)
 
     def do_POST(self):
-        if self.path != "/api/simular":
+        if self.path not in {"/api/simular", "/api/fem"}:
             return self.json(404, {"error": "Ruta no disponible"})
         host = self.headers.get("Host", "")
         origen = self.headers.get("Origin")
@@ -50,7 +54,13 @@ class Lab(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", "0"))
             if not 1 <= n <= 4096:
                 return self.json(413, {"error": "Tamaño de configuración inválido"})
-            resultado = simular(json.loads(self.rfile.read(n)))
+            datos = json.loads(self.rfile.read(n))
+            if self.path == "/api/fem":
+                if not isinstance(datos, dict) or set(datos) != {"planta","parametros"} or not isinstance(datos["planta"],str):
+                    raise ValueError("Especifica planta y parametros")
+                resultado = simular_fem(datos["planta"],datos["parametros"])
+            else:
+                resultado = simular(datos)
         except (ValueError, OverflowError, TimeoutError) as e:
             return self.json(400, {"error": str(e)})
         self.json(200, resultado)
