@@ -12,6 +12,10 @@ El CAD define dos piezas editables, ROS 2 publica y visualiza el ángulo, ADRC c
 
 La base mide **80 × 70 mm**. El eje de giro queda a **48 mm** del plano de montaje y el brazo tiene **100 mm** entre centros. El CAD usa milímetros y el URDF escala las mallas a metros. Son piezas de encaje, no un diseño validado para carga. Si editas la altura del eje o el ancho de la base, actualiza el URDF y vuelve a exportar las mallas.
 
+## Verlo en el navegador con Docker
+
+Si solo quieres descargar y ver el robot, usa el [arranque Docker](docker-brazo.md). Para editar el controlador o reproducir su derivación, consulta el [manual de aplicación](aplicacion-adrc-agentes.md).
+
 ## Ejecutar en Ubuntu 24.04 con ROS 2 Jazzy
 
 Instala [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html), `python3-colcon-common-extensions`, `ros-jazzy-robot-state-publisher` y Rust estable compatible con edición 2024. Desde la raíz:

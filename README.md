@@ -1,6 +1,6 @@
 # MLOP | Mensajería Ligera y Orquestación Predictiva
 
-> **Empieza aquí:** [Demo ROS 2 Jazzy: Python ↔ Rust](docs/relevo-ros2-rust.md) · [Diagrama del relevo A → B](docs/flujo-mision.md) · [Cómo usar las skills](#skills-de-codex) · [Cómo contribuir](CONTRIBUTING.md)
+> **Empieza aquí:** [Ver el brazo con Docker](docs/docker-brazo.md) · [Demo ROS 2 Jazzy: Python ↔ Rust](docs/relevo-ros2-rust.md) · [Diagrama del relevo A → B](docs/flujo-mision.md) · [Cómo usar las skills](#skills-de-codex) · [Cómo contribuir](CONTRIBUTING.md)
 
 ¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.
 
@@ -30,6 +30,8 @@ Animación didáctica generada a partir de dos corridas de la simulación Python
 ## Paquete del brazo: CAD, ROS 2, ADRC y Rust
 
 [mlop_brazo](docs/paquete-brazo.md) reúne el diseño paramétrico en OpenSCAD, el modelo URDF y un nodo ROS 2 Jazzy que publica la posición de una articulación simulada. El agente en Rust usa DDS para tomar el relevo; el controlador ADRC local confirma el movimiento antes de avanzar al siguiente punto.
+
+El visor Docker muestra en 3D las mallas del paquete con el ángulo medido en la simulación. Consulta el [manual de planta, ADRC y agentes](docs/aplicacion-adrc-agentes.md) y la [skill para reproducir la demo](.agents/skills/mlop-reproducir-brazo-docker/SKILL.md).
 
 ## ¿Por qué MLOP?
 

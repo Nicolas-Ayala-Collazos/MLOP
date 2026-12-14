@@ -30,6 +30,7 @@ class Brazo(Node):
         self.juntas = self.create_publisher(JointState, "joint_states", 10)
         self.create_timer(.02, self.periodico)
         self.ciclos = 0
+        self.historial = []
 
     def recibir(self, mensaje):
         try:
@@ -60,7 +61,12 @@ class Brazo(Node):
         if resumen and self.ciclos % 5 == 0:
             path = Path(resumen)
             tmp = path.with_suffix(path.suffix+".tmp")
-            tmp.write_text(json.dumps(self.sim.resumen()), encoding="utf-8")
+            foto = self.sim.resumen()
+            foto.update(turno=self.sim.estado()["turno"], tiempo_s=round(self.ciclos*.02, 2))
+            # Preserve the first 15 s for a late visitor to replay the motion.
+            if len(self.historial) < 150:
+                self.historial.append(foto.copy())
+            tmp.write_text(json.dumps({**foto, "historial": self.historial}), encoding="utf-8")
             tmp.replace(path)
 
 

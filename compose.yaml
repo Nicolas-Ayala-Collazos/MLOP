@@ -1,0 +1,8 @@
+services:
+  brazo:
+    build: .
+    init: true
+    environment:
+      MLOP_ESCENARIO: "${MLOP_ESCENARIO:-fallo}"
+    ports:
+      - "127.0.0.1:${MLOP_PUERTO:-8080}:8080"
