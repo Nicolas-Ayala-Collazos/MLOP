@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use MLOP in teaching or research, please cite it as below."
+title: "MLOP: Lightweight Messaging and Predictive Orchestration"
+abstract: "A reproducible ROS 2 Jazzy lab where a Python agent and a native Rust agent hand over a simulated robot mission, with compact messages, auditable prediction, ADRC control and a browser-based 3D simulator."
+type: software
+authors:
+  - given-names: Nicolas
+    family-names: Ayala Collazos
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/Nicolas-Ayala-Collazos/MLOP"
+url: "https://nicolas-ayala-collazos.github.io/MLOP/"
+keywords:
+  - ROS 2
+  - robotics
+  - multi-agent
+  - Rust
+  - ADRC
+  - fault tolerance
+  - simulation

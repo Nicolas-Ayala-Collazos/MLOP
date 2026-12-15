@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the 3D simulator in your browser / Prueba el simulador 3D en el navegador
+    url: https://nicolas-ayala-collazos.github.io/MLOP/
+    about: No install needed. Share the URL of a trial in your issue. / Sin instalar nada. Comparte la URL del ensayo en tu issue.

@@ -1,0 +1,44 @@
+name: Bug report / Reporte de error
+description: Something in the demo, the simulator or the ROS 2 handover did not work as documented. / Algo de la demo, el simulador o el relevo ROS 2 no funcionó como dice la documentación.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing MLOP. English or Spanish are both fine. Do not attach credentials, real operational data or personal information.
+        Gracias por probar MLOP. Puedes escribir en inglés o en español. No adjuntes credenciales, datos operativos reales ni información personal.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Área
+      options:
+        - Browser simulator (GitHub Pages)
+        - Docker arm viewer (docker compose up)
+        - ROS 2 Jazzy handover (Python ↔ Rust)
+        - ADRC lab / control guides
+        - Degree dialect / network simulation
+        - Docs
+        - Other / Otro
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / Entorno
+      description: OS, Python, commit (`git rev-parse --short HEAD`) and, if relevant, Docker, Rust and ROS 2 versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Pasos para reproducir
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected vs. observed / Esperado vs. observado
+      description: Include the first step that failed and any log you can share publicly.
+    validations:
+      required: true
