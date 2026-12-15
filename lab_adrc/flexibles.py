@@ -246,9 +246,10 @@ class Flexible:
     def error(self, x):
         return self._mecanica.error(x)
 
-    def control(self, x, z, wc, b0, adrc):
+    def control(self, x, z, wc, b0, adrc, referencia=None):
         velocidad = x[3] if self._tipo == "bola" else z[1]
-        aceleracion = wc**2*(self.inicial[0]-self.medida(x))-2*wc*velocidad
+        r, vr, ar = referencia or (self.inicial[0], 0., 0.)
+        aceleracion = ar+wc**2*(r-self.medida(x))-2*wc*(velocidad-vr)
         if adrc:
             aceleracion -= z[2]
         return self.torque(x, aceleracion/b0)

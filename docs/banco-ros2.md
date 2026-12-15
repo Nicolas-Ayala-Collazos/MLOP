@@ -1,6 +1,6 @@
 # Relevo A → B en el banco de física
 
-El [ejemplo de actualización del ESO](implementacion-eso.md) permite comprobar qué muestra recibe B y qué par se usó en la predicción. La [guía de funciones de transferencia](lazos-control.md) explica el control dentro de un tramo con ganancias fijas. En este banco, DDS transmite la autorización entre agentes y el lazo rápido continúa dentro del simulador.
+El [ejemplo de actualización del ESO](implementacion-eso.md) permite comprobar qué muestra recibe B y qué par se usó en la predicción. La [guía de funciones de transferencia](lazos-control.md) explica el control dentro de un tramo con ganancias fijas. Con consigna fija, DDS transporta la autorización entre agentes. Con una [trayectoria temporal](trayectorias-ros2.md), el planificador envía los puntos y la planta espera el mando del nodo de control en cada paso. Un agente opcional puede proponer la ley antes de empezar.
 
 Los ensayos de `brazo`, `bola`, `pendulo` y `cubo` comprueban la autoridad al inicio y en el instante configurado del fallo. El comparador y el controlador principal ejecutan misiones distintas con la misma configuración de planta, objetivo, ruido y perturbación. Se puede ejecutar el banco con Python sin instalar ROS 2.
 
@@ -18,7 +18,7 @@ El integrador, el controlador y el observador pertenecen al banco. Cuando B conf
 
 Con Docker, ejecuta `docker compose --profile ros2 up banco-ros2` y abre
 [el banco 3D con DDS](http://127.0.0.1:8082/banco). El servicio monta el
-directorio `lab_adrc` en modo de lectura. Los tres nodos corren en el contenedor.
+directorio `lab_adrc` en modo de lectura. Los nodos corren en el contenedor.
 
 Desde la raíz del repositorio en Ubuntu 24.04 con ROS 2 Jazzy, `rclpy` y `std_msgs` activos:
 
@@ -36,7 +36,7 @@ python3 -m lab_adrc.ros_banco ensayo --planta pendulo --escenario fallo \
   --referencia '{"controlador":"ADRC","observador":"Kalman FEM"}'
 ```
 
-Cada comando usa tres nodos `rclpy` dentro del mismo proceso. El modo web se puede iniciar con `python3 -m lab_adrc.servidor --ros2`. `LOCALHOST` limita el descubrimiento DDS a la máquina local. [Descubrimiento en ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Tutorials/Advanced/Improved-Dynamic-Discovery.html)
+Cada comando anterior usa tres nodos `rclpy` dentro del mismo proceso. Para añadir el planificador, el controlador y el agente de estrategia, prueba `python3 -m lab_adrc.ros_banco ensayo --escenario fallo --trayectoria puntos --estrategia comparar --resumen`. El modo web se puede iniciar con `python3 -m lab_adrc.servidor --ros2`. `LOCALHOST` limita el descubrimiento DDS a la máquina local. [Descubrimiento en ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Tutorials/Advanced/Improved-Dynamic-Discovery.html)
 
 Para lanzar los dos agentes en procesos separados, usa el mismo entorno ROS en tres terminales:
 
@@ -60,9 +60,11 @@ Los procesos de los agentes quedan a la escucha hasta que se cierran con `Ctrl+C
 | `/mlop_sim/banco/estado` | `mision`, `revision`, `planta`, `meta`, `t_s`, `estado`, `turno`, `grado`, `fase`, `detalle` |
 | `/mlop_sim/banco/orden` | `mision`, `revision`, `planta`, `meta`, `agente`, `grado` |
 
+Con una trayectoria ambos mensajes incluyen `plan`, la huella SHA-256 de los puntos en SI y del eje. El campo `meta` conserva el destino final en grados o mm. El registro del ensayo añade `consigna`, el valor deseado en el instante del evento. [Tópicos del lazo de seguimiento](trayectorias-ros2.md#mensajes-de-ros-2)
+
 La `mision` es un ID hexadecimal de 32 caracteres. La revisión avanza con las publicaciones de estado. Durante el descubrimiento DDS se vuelve a publicar la misma oferta con la misma revisión. El agente responde a la fase `oferta` de grado `0` cuando coincide con su turno. El banco acepta una orden de grado `90` si coinciden la misión, la revisión, la planta, la meta y el agente. Una orden vieja, duplicada, para otra misión o emitida por el agente equivocado no concede autoridad. El banco publica la fase `confirmado` al aceptar la orden y solo entonces ejecuta el tramo autorizado. Si falta una respuesta válida, publica una parada `270` y conserva la última muestra observada.
 
-El banco usa identificadores de agente declarados en los mensajes para coordinar la simulación. Usa un dominio ROS de pruebas para el ensayo. Los tópicos del banco se limitan a estados y órdenes simulados bajo `/mlop_sim/banco`. El protocolo de movimiento discreto y Rust tiene sus propios mensajes. [Relevo de movimiento entre Python y Rust](relevo-ros2-rust.md)
+El banco usa identificadores de agente declarados en los mensajes para coordinar la simulación. Usa un dominio ROS de pruebas para el ensayo. Todos sus tópicos se limitan a la simulación bajo `/mlop_sim/banco`. El protocolo de movimiento discreto y Rust tiene sus propios mensajes. [Relevo de movimiento entre Python y Rust](relevo-ros2-rust.md)
 
 ## Comprobación
 

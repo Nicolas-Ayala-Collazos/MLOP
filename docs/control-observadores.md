@@ -6,6 +6,8 @@ El banco permite comparar **cómo responde una planta** y **con qué precisión 
 
 ## Tres ensayos para empezar
 
+Para cambiar la consigna durante el ensayo, consulta [seguimiento de trayectorias con ROS 2 y agentes](trayectorias-ros2.md). El banco usa la misma secuencia temporal en los dos controladores. La posición real, la señal del sensor y la consigna son tres series distintas.
+
 Ejecuta `python -m lab_adrc.servidor` desde la raíz de MLOP o usa el [arranque con Docker](banco-dinamica.md#arranque). Los enlaces siguientes abren el servidor local en el puerto 8081. Para usar agentes ROS 2, cambia ese puerto por 8082 con el [servicio Jazzy](banco-ros2.md) activo.
 
 1. [Brazo con ADRC y ruido de 0,02°](http://127.0.0.1:8081/banco?planta=brazo&observador=Kalman&referencia=ADRC/ESO&ruido=0.02&senal=residuos). Compara Kalman y ESO. Pulsa **Agente B** y alterna las series sobre la escena. La curva superior muestra el error del sensor y el de la estimación respecto al ángulo real. En **Precisión del observador** se calculan los errores desde la carga.
@@ -281,16 +283,18 @@ from pathlib import Path
 from lab_adrc.banco import simular_banco
 
 d = json.loads(Path("ensayo.json").read_text(encoding="utf-8"))
-claves = ("planta", "escenario", "parametros", "controlador", "observador", "referencia")
+claves = ("planta", "escenario", "parametros", "trayectoria", "referencia")
+claves += ("estrategia",) if "estrategia" in d else ("controlador", "observador")
 r = simular_banco({k: d[k] for k in claves if k in d})
 principal = r[r["principal"]]
 base = r["base"]
 if "parametros_base" in d:
     anterior = simular_banco(dict(planta=d["planta"], escenario=d["escenario"],
-                                  parametros=d["parametros_base"], **d["referencia"]))
+                                  parametros=d["parametros_base"], trayectoria=d.get("trayectoria"),
+                                  **d["referencia"]))
     base = anterior[anterior["principal"]]
-print(principal["nombre"], principal["metricas"])
-print(base["nombre"], base["metricas"])
+print(principal["nombre"], principal.get("seguimiento", principal["metricas"]))
+print(base["nombre"], base.get("seguimiento", base["metricas"]))
 ```
 
 `POST /api/banco` admite las mismas claves. La respuesta usa `r[r["principal"]]` y `r["base"]`. Omitir el perfil conserva el ensayo original `r["ADRC"]` con ESO frente al comparador clásico. `GET /api/banco/config` publica los métodos y límites de cada planta. Los identificadores de controlador son `ADRC`, `GPI`, `PID` y `ESTADOS`. Para el relevo, las claves de ajuste admiten sufijo `_b` en `wc`, `wo`, `escala_b0`, `factor_i` y `factor_gpi`.

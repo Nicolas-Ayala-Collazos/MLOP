@@ -6,6 +6,8 @@ from . import brazo, flexibles, rotor
 from .control_banco import FILTROS_FEM, TAU_PROYECCION_S, ControlBanco, Perfil, metodos
 from .plantas_fem import rk4
 from .relevo_banco import ESCENARIOS, Relevo
+from .seguimiento import Seguimiento
+from .trayectorias import LIMITES, MAX_PUNTOS, crear_trayectoria, ejemplos
 
 PLANTAS = {
     "brazo": ("Brazo rígido", "PD", brazo.CAMPOS),
@@ -51,7 +53,8 @@ def campos(tipo):
 
 
 def configuracion():
-    return {tipo: dict(nombre=nombre, comparador=base, campos=campos(tipo), metodos=metodos(tipo))
+    return {tipo: dict(nombre=nombre, comparador=base, campos=campos(tipo), metodos=metodos(tipo),
+                       trayectorias=ejemplos(tipo), limites=LIMITES[tipo], max_puntos=MAX_PUNTOS)
             for tipo, (nombre, base, _) in PLANTAS.items()}
 
 
@@ -67,7 +70,8 @@ def _perfiles(datos):
 
 
 def _validar(datos):
-    permitidos = {"planta", "escenario", "parametros", "controlador", "observador", "referencia"}
+    permitidos = {"planta", "escenario", "parametros", "controlador", "observador", "referencia",
+                  "trayectoria", "estrategia"}
     if not isinstance(datos, dict) or datos.keys()-permitidos:
         raise ValueError("Especifica planta, escenario y parámetros del ensayo")
     tipo = datos.get("planta")
@@ -100,7 +104,15 @@ def _validar(datos):
         raise ValueError("Aplica la carga antes del final del ensayo")
     if escenario != "normal" and p["relevo"] >= p["duracion"]:
         raise ValueError("El fallo de A debe ocurrir antes del final del ensayo")
-    return tipo, escenario, p, principal, referencia
+    plan = crear_trayectoria(tipo, p, datos.get("trayectoria"))
+    if "estrategia" in datos:
+        if datos["estrategia"] not in ("ia", "comparar") or plan is None:
+            raise ValueError("Para la estrategia ia o comparar elige una trayectoria")
+        if "controlador" in datos or "observador" in datos:
+            raise ValueError("El agente elige la ley con ESO. Omite controlador y observador.")
+        if escenario == "aislado" and datos["estrategia"] == "comparar":
+            raise ValueError("Comparar exige completar el recorrido. Escoge A o el relevo a B.")
+    return tipo, escenario, p, principal, referencia, plan
 
 
 def validar(datos):
@@ -214,7 +226,7 @@ class _Precision:
         return resultado
 
 
-def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
+def _ensayo(tipo, p, planta, perfil, escenario, intercambio, plan=None):
     h = p["paso_ms"]/1000
     pasos = planta.subpasos(h) if hasattr(planta, "subpasos") else 1
     if not 1 <= pasos <= 8:
@@ -223,10 +235,13 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
     n, inicio, cambio = (round(p[k]/h) for k in ("duracion", "instante", "relevo"))
     fin = inicio+round(.1/h) if tipo == "cubo" else n+1
     cada = round(.01/h)
-    protocolo = Relevo(tipo, escenario, p.get("objetivo", 0.), intercambio=intercambio)
     x = list(planta.inicial)
     z = [planta.medida(x), 0., 0.]
     escala = 1000. if tipo == "bola" else degrees(1.)
+    meta = plan.nodos[-1].posicion*escala if plan else p.get("objetivo", 0.)
+    protocolo = Relevo(tipo, escenario, meta, intercambio, plan.huella() if plan else None)
+    seguimiento = Seguimiento(h) if plan else None
+    nudos = {round(t/h) for t in plan.tiempos} if plan else set()
     sensor = Random(p["semilla"])
     ruido = p["ruido"]/escala
     control = ControlBanco(perfil, tipo, planta, p)
@@ -242,6 +257,10 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
     limitar = getattr(planta, "limitar", None)
     entrada_eso = getattr(planta, "entrada_eso", None)
     limite = p["limite"]
+    # Con ROS 2 el nodo de control recibe el plan y responde a las mediciones.
+    canal = getattr(intercambio, "trayectorias", None) if plan else None
+    if canal is not None and not canal.preparar(protocolo.mision, plan, control):
+        estado = "sin_trayectoria"
 
     def derivada(_, s):
         q = s[:-2]
@@ -249,6 +268,7 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
 
     for i in range(n+1):
         t = round(i*h, 7)
+        consigna = plan.evaluar(t) if plan else None
         if not all(isfinite(v) for v in (*y, *z)):
             raise ValueError("Integración no finita. Reduce el paso o revisa las ganancias.")
         x = y[:-2]
@@ -271,7 +291,7 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
         invalido = planta.validez(x)
         if invalido:
             estado = invalido
-        elif i == 0 or (i == cambio and escenario != "normal"):
+        elif estado == "completo" and (i == 0 or (i == cambio and escenario != "normal")):
             agente = protocolo.autorizar(t, x, fallo=i != 0)
             if not agente:
                 estado = protocolo.motivo or "sin_autorizacion"
@@ -284,11 +304,19 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
         fuerza_punta = p.get("fuerza", 0.) if activa else 0.
         pedido = u = 0.
         if estado == "completo":
-            pedido = control.pedir(x, medida, z)
+            if canal is None:
+                pedido = control.pedir(x, medida, z, consigna)
+            else:
+                pedido = canal.pedir(i, t, agente, x, medida, z)
+                if pedido is None:
+                    estado, pedido = "sin_mando", 0.
             if not isfinite(pedido):
                 raise ValueError("El mando no es finito. Reduce las ganancias o el paso.")
             u = limitar(x, pedido) if limitar else max(-limite, min(limite, pedido))
-        error = planta.error(x)
+        salida = (real-control.origen)*escala
+        error = salida-consigna.posicion*escala if plan else planta.error(x)
+        if plan and estado == "completo" and i < n:
+            seguimiento.registrar(agente, t, error, pedido, u)
         energia = planta.energia(x)
         residuo = energia-e0-y[-2]+y[-1]
         max_residuo = max(max_residuo, abs(residuo))
@@ -296,7 +324,7 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
             errores.append(abs(error))
             saturados += abs(pedido-u) > 1e-9
             precision.acumular(medida-real, error_q, error_v, u, estimador, nis, x, d, fuerza_punta, medida2)
-        if i % cada == 0 or i in (inicio, fin, cambio, n) or estado != "completo":
+        if i % cada == 0 or i in (inicio, fin, cambio, n) or i in nudos or estado != "completo":
             sigma = estimador.sigma if estimador is not None else None
             z3 = None if perfil.observador == "Luenberger" else z[2]
             internos = []
@@ -305,6 +333,10 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
                              medida2, estimador.innovacion2, estimador.fuerza_estimada] if precision.modal
                             else [None]*(len(MODALES)-1))
                 internos.append(fuerza_punta)
+            if plan:
+                internos.extend([salida, *(valor*escala for valor in consigna)])
+                if canal is not None and estado == "completo":
+                    canal.publicar_salida(t, real-control.origen, x[VELOCIDAD[tipo]], u)
             filas.append([t, *x, error, pedido, u, d, z[0], z[1], z3, energia, *y[-2:], residuo,
                           medida, innovacion, sigma, error_q, error_v, control.integral,
                           control.memoria, nis, *internos, agente if estado == "completo" else None])
@@ -336,6 +368,16 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
                 f"integral_{medida}_s", f"memoria_gpi_{medida}_s2", "nis"]
     if tipo == "pendulo":
         columnas.extend(MODALES)
+    extra = {}
+    if plan:
+        sufijo = "mm" if tipo == "bola" else "deg"
+        columnas.extend([f"salida_{sufijo}", f"consigna_{sufijo}",
+                         f"vel_consigna_{sufijo}_s", f"acel_consigna_{sufijo}_s2"])
+        extra.update(plan=protocolo.plan, seguimiento=seguimiento.resumen(error, estado == "completo"))
+        for evento in protocolo.eventos:
+            evento["consigna"] = plan.evaluar(evento["t_s"]).posicion*escala
+        if canal is not None:
+            extra["dds"] = canal.resumen()
     columnas.append("agente")
     metricas = _metricas(errores, saturados, h, 1., estado, max_residuo)
     metricas.update(precision.resumen())
@@ -344,19 +386,27 @@ def _ensayo(tipo, p, planta, perfil, escenario, intercambio):
                 estimacion=_datos_estimador(perfil, estimador, control, h, p, escala),
                 estado=estado, columnas=columnas, muestras=filas, eventos=protocolo.eventos,
                 subpasos=pasos, paso_integracion_s=dt, b0_nominal=planta.b0,
-                metricas=metricas)
+                metricas=metricas, **extra)
 
 
 def simular_banco(datos, intercambio=None):
-    tipo, escenario, p, principal, referencia = _validar(datos)
+    tipo, escenario, p, principal, referencia, plan = _validar(datos)
     planta = crear_planta(tipo, p)
+    extra = {}
+    if plan:
+        extra["trayectoria"] = datos["trayectoria"]
+    if "estrategia" in datos:
+        from .agente_estrategia import elegir
+        ia = elegir(tipo, escenario, p, plan, datos["estrategia"], intercambio)
+        principal = Perfil(ia["eleccion"], ia["observador"])
+        extra.update(estrategia=datos["estrategia"], agente_ia=ia)
     # Cada ensayo reinicializa dinámica, observador y misión.
-    base = _ensayo(tipo, p, planta, referencia, escenario, intercambio)
-    activo = _ensayo(tipo, p, crear_planta(tipo, p), principal, escenario, intercambio)
+    base = _ensayo(tipo, p, planta, referencia, escenario, intercambio, plan)
+    activo = _ensayo(tipo, p, crear_planta(tipo, p), principal, escenario, intercambio, plan)
     ref = None if referencia.controlador == "CLASICO" else dict(
         controlador=referencia.controlador, observador=referencia.observador)
     return dict(planta=tipo, escenario=escenario, parametros=p, unidad=planta.unidad,
                 transporte="ROS 2" if intercambio is not None else "Local",
                 controlador=principal.controlador, observador=principal.observador,
                 principal=principal.controlador, referencia=ref, comparador=base["nombre"],
-                modelo=planta.extra, base=base, **{principal.controlador: activo})
+                modelo=planta.extra, base=base, **{principal.controlador: activo}, **extra)

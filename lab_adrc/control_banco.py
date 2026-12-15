@@ -69,6 +69,8 @@ class ControlBanco:
         self.tipo = tipo
         self.planta = planta
         self.objetivo = 0. if tipo == "cubo" else planta.inicial[0]
+        # La bola se integra desde el extremo izquierdo y se guía desde el centro.
+        self.origen = self.objetivo-p["objetivo"]/1000 if tipo == "bola" else 0.
         self.integral = 0. if perfil.controlador in ("GPI", "PID") else None
         self.memoria = 0. if perfil.controlador == "GPI" else None
         self.v_modal = 0.
@@ -116,20 +118,24 @@ class ControlBanco:
         f = self.aceleracion_nominal(z[0]) + self.planta.b0*par
         return [z[0], z[4], f]
 
-    def pedir(self, x, medida, z):
+    def pedir(self, x, medida, z, referencia=None):
         """x suministra solo los sensores auxiliares de cada mecanismo."""
         m, ley = self.planta, self.perfil.controlador
+        r, vr, ar = (self.objetivo, 0., 0.) if referencia is None else referencia
+        if referencia is not None:
+            r += self.origen
         if ley == "CLASICO" or (ley == "ADRC" and self.perfil.observador == "ESO"):
             # Mantener los lazos y sensores originales para poder reproducir el banco.
             sensores = x if medida == x[0] else [medida, *x[1:]]
-            return m.control(sensores, z, self.wc, self.b0, ley == "ADRC")
+            return m.control(sensores, z, self.wc, self.b0, ley == "ADRC", (r, vr, ar))
 
         if ley == "GPI":
             # Reconstrucción integral de velocidad y dos integrales de e.
             # El estimador seleccionado solo monitoriza esta trayectoria.
-            self.error = medida-self.objetivo
+            self.error = medida-r
             self.modelo = self.aceleracion_nominal(medida)
-            a = -self.k2*self.error - self.k1*self.integral - self.memoria - self.modelo
+            # La memoria reconstruye velocidad absoluta, por eso se suma k3·r'.
+            a = ar + self.k3*vr - self.k2*self.error - self.k1*self.integral - self.memoria - self.modelo
             if self.tipo == "cubo":
                 a -= self.kh*m.jr*x[2]
         else:
@@ -140,10 +146,10 @@ class ControlBanco:
                 q = medida
                 if self.perfil.observador in FILTROS_FEM:
                     v = self.v_modal
-            self.error = q-self.objetivo
+            self.error = q-r
             # Kalman y el ESO usan el doble integrador con perturbación total.
             modelo = f if ley == "ADRC" else self.aceleracion_nominal(q)
-            a = -self.kp*self.error - self.kd*v - modelo
+            a = ar - self.kp*self.error - self.kd*(v-vr) - modelo
             if self.tipo == "cubo":
                 a -= self.kh*((m.j+m.jr)*v + m.jr*x[2])
             if ley == "PID":

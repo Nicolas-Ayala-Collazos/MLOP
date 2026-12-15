@@ -11,6 +11,8 @@ from .api import ENSAYOS, LECTURAS, LIMITE_BYTES, calcular, consultar
 WEB = Path(__file__).with_name("web")
 RUTAS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/banco": ("banco.html", "text/html"), "/banco.js": ("banco.js", "text/javascript"),
+         "/trayectorias.js": ("trayectorias.js", "text/javascript"),
+         "/trayectorias.css": ("trayectorias.css", "text/css"),
          "/lazos": ("lazos.html", "text/html"), "/lazos.js": ("lazos.js", "text/javascript"),
          "/lazos.css": ("lazos.css", "text/css"),
          "/mecanismos.js": ("mecanismos.js", "text/javascript"), "/banco.css": ("banco.css", "text/css"),
@@ -81,6 +83,8 @@ class Lab(BaseHTTPRequestHandler):
             resultado = calcular(self.path, datos, getattr(self.server, "intercambio", None))
         except (ValueError, OverflowError, TimeoutError, RecursionError) as e:
             return self.json(400, {"error": str(e)})
+        except RuntimeError as e:
+            return self.json(503, {"error": str(e)})
         self.json(200, resultado)
 
 
