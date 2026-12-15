@@ -5,7 +5,7 @@ MLOP prueba cómo se coordinan agentes durante una misión de un robot simulado.
 ## Sesión de prueba
 
 1. Clona este repositorio y anota el commit con `git rev-parse --short HEAD`.
-2. Sigue el [inicio rápido](../README.md#reproduce-la-demo) en Python 3.12.
+2. Sigue el [inicio rápido](../README.es.md#reproduce-la-demo) en Python 3.12.
 3. Corre `python src/demo_agentes.py`. La demo normal debería confirmar `0°, 90°, 180°`, en ese orden.
 4. Ejecuta `python src/demo_agentes.py --perfil estres` y compara `reports/predicciones_grados.jsonl` con `reports/mensajes_grados.jsonl`. Copia primero lo que quieras conservar de cada ejecución: ambos archivos se sobrescriben.
 5. Si tienes ROS 2 Jazzy y Rust, ejecuta el [relevo entre procesos](relevo-ros2-rust.md) y anota la ruta y las órdenes aceptadas.
