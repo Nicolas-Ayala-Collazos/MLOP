@@ -1,0 +1,63 @@
+/* Editor y seguimiento del eje controlado. */
+#recorrido{margin-bottom:11px}
+#trayectoria,#estrategia{width:100%;display:block;font-weight:550;font-size:.9rem;margin:4px 0 8px;padding:6px}
+#editar-plan{display:grid;grid-template-columns:1fr auto;gap:2px 5px;background:#f1faf7;border:1px solid #c6e7dd;width:100%;color:#196054;text-align:left;margin-bottom:9px;padding:5px 9px 7px;font-size:.85rem}
+#editar-plan:hover{border-color:#258975;background:#edfaf6}
+#editar-plan strong{color:#006d59;font-weight:650}
+#mini-plan{grid-column:1/-1;display:block;width:100%;height:42px}
+#perfil-trayectoria .ayuda{font-size:.82rem}
+#nombre-plan{color:#02765d}
+#nombre-plan::before{border-top:2px dotted currentColor}
+#lecturas.con-plan{grid-template-columns:repeat(4,minmax(0,1fr))}
+#lecturas.con-plan>div{padding:0 10px}
+#lecturas.con-plan>div:nth-child(2){color:#00705b}
+#lecturas.con-plan strong{font-size:clamp(1rem,1.2vw,1.3rem)}
+#viaje{background:#edf8f5;color:#086853;border:1px solid #c5e8de;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;text-align:left;font-size:.87rem;padding:5px 10px;margin:6px 0}
+#viaje:hover{background:#e0f3ed;border-color:#80bbae}
+#editor-plan,#flujo{width:min(598px,94vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+#editor-plan h2,#flujo h2{padding-right:28px}
+#previa-plan{display:block;width:100%;border-radius:8px;border:1px solid var(--borde);background:#f7fbfc;font-size:13px;fill:#465c72;margin-bottom:10px}
+#editor-plan label{font-size:.92rem;font-weight:600}
+#editor-plan textarea{display:block;width:100%;margin:6px 0;border:1px solid #a3b8c7;border-radius:7px;resize:vertical;line-height:1.55;font-family:Consolas,monospace;background:white;color:var(--tinta);font-size:1rem;padding:9px 13px}
+#editor-onda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#editor-onda label{display:grid;gap:6px}
+#editor-onda input{width:100%}
+#editor-plan .primario{width:auto;padding:8px 14px}
+#aviso-plan{color:#086850;font-size:.9rem}
+#aviso-plan.error{color:#a03a15}
+#ciclo{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+#reloj-flujo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 12px;color:#234765;font-size:.9rem;font-weight:600}
+#paso-flujo{flex:1;min-width:80px;padding:0}
+#instante-flujo{color:var(--azul);font-variant-numeric:tabular-nums}
+#retorno-flujo{padding:7px 10px;color:#174667;font-size:.9rem;font-weight:600;background:#f1f6fb;border-radius:6px;margin:8px 0}
+#datos-flujo{font-size:.91rem}
+#flujo{width:min(682px,94vw)}
+#ciclo>div{display:grid;align-content:start;border:1px solid #cddfeb;border-radius:8px;padding:11px;background:#f3f8fd;min-width:0}
+#ciclo>div:first-child,#ciclo>div:last-child{background:#eff9f6;border-color:#c8e7dc}
+#ciclo strong{font-size:1.08rem;font-weight:650;color:#163f66;overflow-wrap:anywhere}
+#ciclo small,#ciclo span{font-size:.85rem;color:var(--suave)}
+#decision-ia{border-top:1px solid var(--borde);padding:13px 0 0}
+#decision-ia h3{font-size:1.04rem}
+#decision-ia .elegida{background:#edf8f4}
+#decision-ia tbody th{font-weight:550;border-top:1px solid #e9eff5}
+#decision-ia th,#decision-ia td{color:var(--tinta);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#decision-ia tr.elegida th{color:#06674e;font-weight:700}
+#topicos code{color:#1f4969;background:#edf3f7;padding:2px 6px;overflow-wrap:anywhere}
+#ejecutar-ros{margin:16px 0 8px}
+#ejecutar-ros label{font-weight:600;font-size:.9rem}
+#comando-ros{display:block;width:100%;padding:9px;border:1px solid var(--borde);border-radius:6px;background:#f6f9fa;color:#173858;resize:vertical;font:13px/1.45 Consolas,monospace}
+@media (max-width:500px){
+  #previa-plan text{font-size:17px}
+  #editor-plan,#flujo{padding:16px}
+  #ciclo>div{padding:9px}
+  #editor-onda{gap:6px}
+  #editor-plan .primario{padding:8px 9px;font-size:.9rem}
+  #lecturas.con-plan{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:9px;padding:10px 0}
+  #lecturas.con-plan>div:nth-child(3){border:0}
+  #decision-ia table{font-size:.76rem}
+  #decision-ia th,#decision-ia td{padding:6px 2px}
+}
+@media(min-width:1110px) and (max-height:790px){
+  #taller:has(#viaje:not([hidden])) #vista{min-height:204px}
+  #viaje{margin:4px 0}
+}

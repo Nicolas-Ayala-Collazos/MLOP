@@ -37,6 +37,7 @@ const col=k=>ensayo("principal").columnas.indexOf(k);
 const actual=()=>filas()[indice];
 const finales={
   completo:"Horizonte completado",aislado:"Fallo sin respaldo. Ensayo detenido",
+  sin_mando:"Falta de mando confirmado por ROS 2",sin_trayectoria:"Trayectoria sin confirmar por ROS 2",
   sin_confirmacion:"Sin respuesta válida del agente",sin_autorizacion:"Se detuvo el ensayo por falta de autorización",
   limite_articular:"Límite articular alcanzado",
   salida_del_riel:"La bola salió del riel",perdio_equilibrio:"El cubo perdió el equilibrio",
@@ -95,8 +96,15 @@ function opcionesFormulario(){
   const perfil=$("perfil");
   const controlador=$("controlador").value, observador=$("observador").value;
   const ref=referencia();
-  const controles=[controlador,ref?.controlador];
-  const observadores=[observador,ref?.observador??"ESO"];
+  const auto=Recorridos.asistido();
+  $("selector-control").hidden=$("selector-obs").hidden=auto;
+  $("controlador").disabled=$("observador").disabled=auto;
+  if($("p-objetivo")){
+    const label=$("p-objetivo").labels[0];
+    label.firstChild.textContent=Recorridos.activo()?"Posición inicial":config.plantas[tipo].campos.objetivo[4];
+  }
+  const controles=auto?["GPI","PID"]:[controlador,ref?.controlador];
+  const observadores=[auto?"ESO":observador,ref?.observador??"ESO"];
   const visible={factor_i:controles.includes("PID"),factor_gpi:controles.includes("GPI"),
     wo:observadores.some(o=>o==="ESO"||o==="Luenberger"),
     q_kalman:observadores.includes("Kalman"),sigma_kalman:observadores.some(esKalman)};
@@ -104,7 +112,7 @@ function opcionesFormulario(){
     visible.q_modal=observadores.some(esFEM);
     visible.q_fuerza=observadores.includes("Kalman FEM 2");
   }
-  texto("uso-observador",usoObservador(controlador,observador));
+  texto("uso-observador",auto?"El agente elige antes del ensayo. A y B conservan la misma ley.":usoObservador(controlador,observador));
   $("grupo-Relevo").hidden=!hayFallo;
   $("p-relevo").disabled=!hayFallo;
   perfil.parentElement.hidden=!aceptaB;
@@ -173,14 +181,16 @@ function formulario(prev={}) {
     }
     cont.append(panel);
   }
+  Recorridos.preparar(tipo,config.plantas[tipo],prev);
   opcionesFormulario();$("parametros").scrollTop=0;
 }
 function leer(){
   const parametros={};
   for(const [k,v] of new FormData($("ajustes")))parametros[k]=Number(v);
   const ref=referencia();
-  return {planta:tipo,escenario:$("escenario").value,parametros,
-    controlador:$("controlador").value,observador:$("observador").value,...(ref?{referencia:ref}:{})};
+  const manual=Recorridos.asistido()?{}:{controlador:$("controlador").value,observador:$("observador").value};
+  return {planta:tipo,escenario:$("escenario").value,parametros,...manual,
+    ...Recorridos.leer(),...(ref?{referencia:ref}:{})};
 }
 function simulando(valor){
   $("simular").disabled=valor;
@@ -214,8 +224,11 @@ function distintos(a,b,soloGanancias){
 function enlaceEnsayo(){
   const q=new URLSearchParams({planta:tipo});
   if(ultimo.escenario!=="fallo")q.set("escenario",ultimo.escenario);
-  if(ultimo.controlador!=="ADRC")q.set("controlador",ultimo.controlador);
-  if(ultimo.observador!==metodos()[ultimo.controlador][0])q.set("observador",ultimo.observador);
+  Recorridos.agregarEnlace(q,ultimo);
+  if(!ultimo.estrategia){
+    if(ultimo.controlador!=="ADRC")q.set("controlador",ultimo.controlador);
+    if(ultimo.observador!==metodos()[ultimo.controlador][0])q.set("observador",ultimo.observador);
+  }
   if(ultimo.referencia)q.set("referencia",ultimo.referencia.controlador+"/"+ultimo.referencia.observador);
   const p=ultimo.parametros;
   for(const [k,[defecto]] of Object.entries(config.plantas[tipo].campos)){
@@ -244,12 +257,15 @@ function recuperarEnlace(planta,q){
   }
   const perfil=ganancias.some(k=>q.has(k+"_b"));
   if(perfil)for(const k of ganancias)valores[k+"_b"]??=valores[k]??campos[k][0];
+  const ruta=Recorridos.delEnlace(q,config.plantas[planta],valores);
+  if(!ruta)return null;
   return {controlador,observador,escenario,referencia:c?{controlador:c,observador:o}:null,
-    valores,perfil,ajustado:perfil,variable:q.get("senal")};
+    valores,perfil,ajustado:perfil,variable:q.get("senal"),...ruta};
 }
 function comparar(t,previo=$("variable").value){
   if(!ultimo)return;
   const cambiaFisica=fijo&&(fijo.planta!==ultimo.planta||fijo.escenario!==ultimo.escenario||
+    ensayo("principal",fijo).plan!==ensayo("principal",ultimo).plan||
     distintos(fijo.parametros,ultimo.parametros,false));
   if(cambiaFisica){fijo=null;delete fijos[tipo];}
   const guardado=fijo&&ensayo("principal",fijo);
@@ -272,6 +288,12 @@ function comparar(t,previo=$("variable").value){
     boton.textContent=nombre;boton.title=nombre;
   }
   opcionesFormulario();variables(previo);
+  $("viaje").hidden=!datos.trayectoria;
+  if(datos.trayectoria){
+    const ia=datos.agente_ia;
+    const origen=ia?(ia.pruebas?"Comparación IA":"Predicción IA"):"Trayectoria";
+    texto("viaje",origen+" → "+nombresControl[datos.principal]+" · "+datos.observador+"   ↗");
+  }
   $("fijar").disabled=!fijo&&ensayo("principal").estado!=="completo";
   metricas();cambiarSerie(serie,t);
 }
@@ -290,6 +312,7 @@ async function simular(desdePlanta=false){
   parar();
   const turno=++revision, solicitud=leer();
   const nueva=!datos||datos.planta!==tipo;
+  const cambioRuta=JSON.stringify(solicitud.trayectoria)!==JSON.stringify(ultimo?.trayectoria);
   if(nueva) {
     datos=ultimo=null;
     for(const id of ["curva","par","suelo","piezas","cotas"]){
@@ -297,11 +320,13 @@ async function simular(desdePlanta=false){
     }
     for(const id of ["lecturas","eventos","metricas","resultado","fase","turno","escala","advertencia","estado-curva"])texto(id,"");
     for(const id of ["estimacion","inspeccion","estado-curva"])$(id).hidden=true;
+    $("viaje").hidden=$("nombre-plan").hidden=true;
     for(const id of ["exportar","play","ver-eventos"])$(id).disabled=true;
   }
   simulando(true);
   $("fijar").disabled=true;
-  mensaje("Integrando ambas respuestas…");
+  mensaje(solicitud.estrategia==="comparar"?"Evaluando las cuatro leyes y simulando la selección…":
+    solicitud.trayectoria&&config.ros2?"Esperando mandos por ROS 2…":"Integrando ambas respuestas…");
   try {
     const respuesta=await solicitar("/api/banco",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(solicitud)});
     const r=await respuesta.json();
@@ -314,7 +339,7 @@ async function simular(desdePlanta=false){
     texto("hito-fallo","Fallo "+segundos(r.parametros.relevo));
     const vigas=r.modelo.vigas;
     texto("escala",vigas?"FEM · "+vigas.map(v=>numero(v.frecuencia_hz,2)).join(" / ")+" Hz":tipo==="cubo"?"Rueda de reacción":"Articulación rotativa");
-    comparar(0,desdePlanta?ajustesPrevios[tipo]?.variable??"":$("variable").value);
+    comparar(0,desdePlanta?ajustesPrevios[tipo]?.variable??"":cambioRuta?"":$("variable").value);
     enlaceEnsayo();
     mensaje(JSON.stringify(solicitud)===JSON.stringify(leer())?
       respuesta.inicial?"Ejemplo inicial · Pulsa Simular ensayo para recalcular.":
@@ -342,6 +367,9 @@ const hayDual=()=>["principal","base"].some(rol=>ensayo(rol).observador==="Kalma
 function variables(previo){
   const m=claveMedicion();
   const seguimiento={
+    salida_deg:"Consigna y posición (°)",salida_mm:"Consigna y posición (mm)",
+    vel_consigna_deg_s:"Velocidad deseada (°/s)",vel_consigna_mm_s:"Velocidad deseada (mm/s)",
+    acel_consigna_deg_s2:"Aceleración deseada (°/s²)",acel_consigna_mm_s2:"Aceleración deseada (mm/s²)",
     error_deg:"Error angular (°)",error_mm:"Error de posición (mm)",
     angulo_rad:"Ángulo (rad)",velocidad_rad_s:"Velocidad (rad/s)",posicion_m:"Posición (m)",
     inclinacion_rad:"Inclinación (rad)",flecha_centro_m:"Flecha central (m)",velocidad_m_s:"Velocidad (m/s)",
@@ -387,13 +415,13 @@ function variables(previo){
   }
   if([...v.options].some(o=>o.value===previo))v.value=previo;
 }
-function tablaMetricas(id,indicadores){
+function tablaMetricas(id,indicadores,seccion="metricas"){
   const cuerpo=$(id);cuerpo.replaceChildren();
   for(const [k,label,u,d] of indicadores){
     const tr=nuevo("tr"), titulo=nuevo("th",label);
     titulo.scope="row";tr.append(titulo);
     for(const rol of ["principal","base"]){
-      const v=ensayo(rol).metricas[k];
+      const v=ensayo(rol)[seccion][k];
       const valor=v>0&&v<.5*10**(-d)?"<"+numero(10**(-d),d):numero(v,d);
       tr.append(nuevo("td",v==null?"—":valor+(u?" "+u:"")));
     }
@@ -401,7 +429,12 @@ function tablaMetricas(id,indicadores){
   }
 }
 function metricas(){
-  tablaMetricas("metricas",[["pico","Pico",datos.unidad,2],["rms","Error RMS",datos.unidad,2],
+  texto("titulo-metricas",datos.trayectoria?"Seguimiento del recorrido":"Tras la perturbación");
+  if(datos.trayectoria)tablaMetricas("metricas",[["rms","Error RMS",datos.unidad,3],
+    ["pico","Pico",datos.unidad,3],["iae","Error acumulado",datos.unidad+"·s",3],
+    ["error_final","Error final",datos.unidad,3],["saturacion_pct","Limitación","%",2],
+    ["esfuerzo_rms_Nm","Par RMS","N·m",3]],"seguimiento");
+  else tablaMetricas("metricas",[["pico","Pico",datos.unidad,2],["rms","Error RMS",datos.unidad,2],
     ["recuperacion_s","Recuperación","s",3],["saturacion_pct","Limitación","%",2],
     ["esfuerzo_rms_Nm","Par RMS","N·m",3]]);
   const precision=[["rms_sensor","RMS del sensor",datos.unidad,3],
@@ -423,7 +456,7 @@ function metricas(){
   $("advertencia").classList.toggle("error",!!cortes.length);
   texto("advertencia",cortes.length?
     "Ventanas parciales. "+cortes.map(k=>nombreEnsayo(k)+" hasta "+segundos(ensayo(k).muestras.at(-1)[0])).join(" · "):
-    "Banda de recuperación ±1 "+datos.unidad+" durante al menos 100 ms.");
+    datos.trayectoria?"Desde 0 s. El error es la posición real menos la consigna.":"Banda de recuperación ±1 "+datos.unidad+" durante al menos 100 ms.");
 }
 function cambiarSerie(nombre,t){
   parar();serie=nombre;
@@ -452,7 +485,8 @@ function mostrarRegistro(){
   const d=ensayo(), cont=$("lista");cont.replaceChildren();
   texto("mision",datos.transporte+" · "+nombreEnsayo()+" · "+d.eventos[0].mision);
   for(const e of d.eventos){
-    const b=nuevo("button",segundos(e.t_s)+" · "+e.grado+"° · "+e.agente+" · rev. "+e.revision+" — "+e.detalle);
+    const b=nuevo("button",segundos(e.t_s)+" · "+e.grado+"° · "+e.agente+" · rev. "+e.revision+" — "+e.detalle+
+      (e.consigna==null?"":" · Consigna "+numero(e.consigna,3)+" "+datos.unidad));
     b.onclick=()=>{$("registro").close();parar();buscar(e.t_s);};
     cont.append(b);
   }
@@ -591,6 +625,13 @@ function grafica(id,k){
     {nombre:nombreEnsayo("base"),muestras:ensayo("base").muestras,j,color:"#bd620e",trazo:[5,3]},
     {nombre:nombreEnsayo("principal"),muestras:ensayo("principal").muestras,j,color:"#086cc4",trazo:[]}
   ];
+  const conPlan=k.startsWith("salida_");
+  if(id==="curva")$("nombre-plan").hidden=!conPlan;
+  if(conPlan){
+    const trazas=[ensayo("principal").muestras,ensayo("base").muestras];
+    const muestras=trazas[0].at(-1)[0]>=trazas[1].at(-1)[0]?trazas[0]:trazas[1];
+    curvas.push({nombre:"Consigna",muestras,j:col(k.replace("salida_","consigna_")),color:"#03816a",trazo:[3,3]});
+  }
   const disponibles=curvas.filter(c=>c.muestras.some(f=>Number.isFinite(f[c.j])));
   if(id==="curva"){
     const estado=$("estado-curva"), ausentes=curvas.filter(c=>!disponibles.includes(c));
@@ -611,7 +652,8 @@ function grafica(id,k){
   let bajo=Math.min(...valores),alto=Math.max(...valores);
   if(k.startsWith("error_")){bajo=Math.min(0,bajo);alto=Math.max(0,alto);}
   if(alto-bajo<1e-14 && k!=="residuo_J"){bajo-=.01;alto+=.01;}
-  const paso=(alto-bajo||1)/4;
+  const divisiones=limitar(Math.floor((h-36)/18),2,5);
+  const paso=(alto-bajo||1)/divisiones;
   const potencia=10**Math.floor(Math.log10(paso));
   const salto=[1,1.5,2,2.5,3,4,5,6,8,10].find(x=>x*potencia>=paso)*potencia||10*potencia;
   bajo=Math.floor(bajo/salto)*salto;alto=Math.ceil(alto/salto)*salto;
@@ -625,10 +667,12 @@ function grafica(id,k){
   ctx.font="11px Segoe UI, sans-serif";ctx.fillStyle="#506479";ctx.textAlign="right";
   const etiqueta=v=>Math.abs(v)<Math.abs(salto)*1e-8?"0":Math.abs(v)<.001||Math.abs(v)>9999?
     v.toExponential(1).replace(".",","):Number(v.toPrecision(4)).toString().replace(".",",");
-  for(let i=0;i<=Math.round((alto-bajo)/salto);i++){
+  const totalLineas=Math.round((alto-bajo)/salto);
+  const cadaRotulo=Math.max(1,Math.ceil(totalLineas*14/(h-36)));
+  for(let i=0;i<=totalLineas;i++){
     const x=bajo+i*salto;
     linea(X(0),Y(x),X(tmax),Y(x),Math.abs(x)<salto/100?"#a4b7cb":"#dfe7ee");
-    ctx.fillText(etiqueta(x),margen-7,Y(x)+4,margen-9);
+    if(i%cadaRotulo===0)ctx.fillText(etiqueta(x),margen-7,Y(x)+4,margen-9);
   }
   ctx.textAlign="center";
   for(let i=0;i<=4;i++){
@@ -702,9 +746,15 @@ function actualizar(i){
     [tipo==="pendulo"?"Ángulo de base":"Ángulo",fila[1]*180/Math.PI,"°",2];
   const medidas=[principal,["Error",fila[col(datos.unidad==="mm"?"error_mm":"error_deg")],datos.unidad,2],
     ["Par aplicado",fila[col("aplicado_Nm")],"N·m",3]];
-  if($("lecturas").children.length!==3){
+  if(datos.trayectoria){
+    const sufijo=tipo==="bola"?"mm":"deg";
+    principal[1]=fila[col("salida_"+sufijo)];
+    medidas.splice(1,0,["Consigna",fila[col("consigna_"+sufijo)],datos.unidad,2]);
+  }
+  $("lecturas").classList.toggle("con-plan",!!datos.trayectoria);
+  if($("lecturas").children.length!==medidas.length){
     $("lecturas").replaceChildren();
-    for(let j=0;j<3;j++){const d=nuevo("div");d.append(nuevo("span"),nuevo("strong"));$("lecturas").append(d);}
+    for(let j=0;j<medidas.length;j++){const d=nuevo("div");d.append(nuevo("span"),nuevo("strong"));$("lecturas").append(d);}
   }
   medidas.forEach(([label,x,u,n],i)=>{
     const d=$("lecturas").children[i];
@@ -784,6 +834,7 @@ function guardar(blob,extension){
   $("archivos").close();
 }
 $("exportar").onclick=()=>{
+  $("csv-puntos").hidden=!datos.trayectoria?.puntos;
   parar();texto("descripcion-exportar",config.plantas[datos.planta].nombre+" · "+datos.transporte+
     " · "+nombreEnsayo()+" en "+segundos(actual()[0])+". El CSV y el JSON incluyen "+
     nombreEnsayo("principal")+" y "+nombreEnsayo("base")+". "+
@@ -800,6 +851,11 @@ $("csv").onclick=()=>{
   guardar(new Blob([lineas.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),"csv");
 };
 $("json").onclick=()=>guardar(new Blob([JSON.stringify(datos,null,2)],{type:"application/json"}),"json");
+$("csv-puntos").onclick=()=>{
+  const lineas=[datos.unidad==="mm"?"t_s,consigna_mm":"t_s,consigna_deg",
+    ...datos.trayectoria.puntos.map(par=>par.join(","))];
+  guardar(new Blob([lineas.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),"puntos.csv");
+};
 $("imagen").onclick=()=>{
   const c=nuevo("canvas");c.width=vista.clientWidth*2;c.height=vista.clientHeight*2+100;
   const ctx=c.getContext("2d");ctx.fillStyle="#101f30";ctx.fillRect(0,0,c.width,c.height);
@@ -811,6 +867,10 @@ $("imagen").onclick=()=>{
   c.toBlob(blob=>guardar(blob,"png"));
 };
 $("ver-eventos").onclick=mostrarRegistro;
+$("ver-flujo").onclick=$("viaje").onclick=()=>{
+  parar();
+  mostrarFlujo(datos,datos?ensayo():null,indice,actualizar);
+};
 for(const b of document.querySelectorAll(".ver-modelo"))b.onclick=mostrarModelo;
 $("ayuda").onclick=()=>$("guia").showModal();
 $("play").onclick=reproducir;
