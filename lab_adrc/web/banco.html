@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Banco de dinámica · MLOP</title>
+  <link rel="stylesheet" href="/banco.css">
+  <script src="/escena3d.js" defer></script>
+  <script src="/mecanismos.js" defer></script>
+  <script src="/banco.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="marca" href="/" title="Volver al laboratorio MLOP">
+    <svg viewBox="0 0 34 36" width="32" height="34" aria-hidden="true"><path fill="#1264c6" d="M17 0 33 9 17 18 1 9Z"/><path fill="#1b92dd" d="M1 12 15.5 20.5V36L1 27.5Z"/><path fill="#122c4d" d="M33 12 18.5 20.5V36L33 27.5Z"/></svg>
+    MLOP
+  </a>
+  <h1>Banco de dinámica</h1>
+  <div class="acciones">
+    <span id="transporte" class="chip">Conectando</span>
+    <button type="button" id="ayuda">Guía</button>
+    <button type="button" id="exportar" disabled>Exportar ↓</button>
+  </div>
+</header>
+<nav id="plantas" aria-label="Elegir una planta">
+  <button type="button" data-tipo="brazo"><svg viewBox="0 0 30 24"><path d="M1 22h17M6 21v-3m6 3v-3M10 12 21 3l4 5-12 9"/><circle cx="9" cy="15" r="4"/><circle cx="24" cy="5" r="3"/></svg>Brazo rígido</button>
+  <button type="button" data-tipo="bola"><svg viewBox="0 0 30 24"><path d="M2 9q12 7 26 6M9 22h12l-6-8z"/><circle cx="18" cy="8" r="5"/></svg>Bola sobre viga</button>
+  <button type="button" data-tipo="pendulo"><svg viewBox="0 0 30 24"><path d="M4 22h13m-5-3 7-7m0-4-6-5"/><circle cx="10" cy="20" r="2"/><circle cx="20" cy="10" r="2"/><circle cx="11" cy="3" r="2"/></svg>Péndulo doble</button>
+  <button type="button" data-tipo="cubo"><svg viewBox="0 0 30 24"><path d="m15 1 12 11-12 11L3 12Z"/><circle cx="15" cy="12" r="6"/><path d="m15 6v6l5 3m-5-3-5 3"/></svg>Cubo inercial</button>
+</nav>
+<main>
+  <form id="ajustes" class="panel">
+    <div class="titulo"><h2>Parámetros</h2><button type="button" id="restaurar" class="enlace">Restablecer</button></div>
+    <div id="parametros">
+      <fieldset id="metodos" disabled>
+        <legend>Control y comparación</legend>
+        <div class="seleccion-metodos">
+          <label for="controlador">Controlador<select id="controlador"></select></label>
+          <label for="observador">Observador<select id="observador" aria-describedby="uso-observador"></select></label>
+          <label class="selector-referencia" for="referencia">Comparar con<select id="referencia"></select></label>
+        </div>
+        <p id="uso-observador" class="ayuda"></p>
+      </fieldset>
+      <label class="escenario" for="escenario">Coordinación de agentes</label>
+      <select id="escenario">
+        <option value="normal">A mantiene el control</option>
+        <option value="fallo" selected>Relevo de A a B</option>
+        <option value="aislado">Fallo sin respaldo</option>
+      </select>
+      <div id="campos"></div>
+    </div>
+    <div class="ejecutar">
+      <p id="mensaje" role="status">Preparando el banco…</p>
+      <button class="primario" id="simular" disabled>Simular ensayo</button>
+    </div>
+  </form>
+
+  <section id="taller" aria-label="Banco tridimensional">
+    <div class="panel escenario3d">
+      <div class="barra">
+        <div class="segmento" id="serie" aria-label="Control en escena">
+          <button type="button" data-serie="principal" aria-pressed="true">Ensayo</button>
+          <button type="button" data-serie="base" aria-pressed="false">Base</button>
+        </div>
+        <select id="camara" aria-label="Vista de cámara">
+          <option value="libre">Órbita libre</option><option value="iso">Isométrica</option>
+          <option value="frente">Frontal</option><option value="derecha">Lateral</option>
+          <option value="arriba">Superior</option><option value="atras">Trasera</option>
+        </select>
+      </div>
+      <div id="vista" tabindex="0" role="img" aria-label="Mecanismo 3D. Arrastra o usa las flechas para orbitar y más o menos para acercar.">
+        <canvas id="suelo" aria-hidden="true"></canvas><canvas id="piezas" aria-hidden="true"></canvas><canvas id="cotas" aria-hidden="true"></canvas>
+        <div class="estado"><span id="turno">—</span><span id="fase"></span></div>
+        <div class="zoom">
+          <button type="button" id="acercar" aria-label="Acercar">+</button>
+          <button type="button" id="alejar" aria-label="Alejar">−</button>
+          <button type="button" id="centrar" aria-label="Restablecer vista" title="Restablecer vista">⌖</button>
+        </div>
+        <div id="escala"></div>
+      </div>
+      <div class="capas">
+        <label><input id="fuerzas" type="checkbox" checked>Cargas</label>
+        <label><input id="guias" type="checkbox" checked>Guías</label>
+        <label id="modo-flex" hidden><input id="ampliar" type="checkbox">Flexión ×3</label>
+        <span>Arrastra para orbitar</span>
+      </div>
+      <div class="repro">
+        <button type="button" id="play" aria-label="Reproducir" title="Reproducir" disabled>▶</button>
+        <output id="reloj" for="tiempo">0,00 s</output>
+        <input id="tiempo" type="range" min="0" max="0" value="0" aria-label="Tiempo de simulación">
+        <span id="fin">—</span>
+        <select id="velocidad" aria-label="Velocidad de reproducción"><option value=".1">0,1×</option><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+    </div>
+    <div id="lecturas" class="panel"></div>
+    <div class="panel bitacora">
+      <div class="titulo"><h2>Secuencia de agentes</h2><button type="button" id="ver-eventos" class="enlace" disabled>Ver registro</button></div>
+      <div id="eventos"></div>
+      <p id="resultado"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="analisis" aria-label="Comparación de controladores">
+    <div class="titulo"><h2>Respuesta del sistema</h2><button type="button" class="enlace" id="fijar" aria-pressed="false" disabled>Fijar ensayo</button></div>
+    <p id="aviso-fijo" hidden></p>
+    <div id="leyenda-ensayos" class="leyenda"><span class="linea" id="nombre-principal">Ensayo</span><span class="linea base" id="nombre-base">Base</span></div>
+    <div id="graficas">
+      <div>
+        <label for="variable">Señal</label>
+        <select id="variable"></select>
+        <canvas id="curva" role="img" aria-label="Respuesta de los controladores en el tiempo"></canvas>
+        <p id="estado-curva" hidden></p>
+      </div>
+      <div>
+        <h3>Par aplicado <span>· N·m</span></h3>
+        <canvas id="par" role="img" aria-label="Par aplicado por ambos controladores en el tiempo"></canvas>
+      </div>
+    </div>
+    <div class="leyenda hitos"><span id="hito-carga">Carga</span><span id="hito-fallo">Fallo</span><span>Tiempo (s)</span></div>
+    <section id="inspeccion" aria-labelledby="titulo-inspeccion" hidden>
+      <div class="titulo">
+        <h3 id="titulo-inspeccion">Inspección de la estimación</h3>
+        <label id="banda-kalman" hidden><input type="checkbox" id="incertidumbre" checked>Banda ±2σ</label>
+      </div>
+      <p id="inspeccion-ensayo" class="ayuda"></p>
+      <dl id="inspeccion-lecturas"></dl>
+      <button type="button" class="enlace ver-modelo">Ver modelo del observador</button>
+    </section>
+    <div id="resumen">
+      <h3>Tras la perturbación</h3>
+      <table>
+        <thead><tr><th scope="col">Indicador</th><th scope="col" id="col-principal">Ensayo</th><th scope="col" id="col-base">Base</th></tr></thead>
+        <tbody id="metricas"></tbody>
+      </table>
+      <p id="advertencia"></p>
+    </div>
+    <details id="estimacion" hidden>
+      <summary>Precisión del observador</summary>
+      <table>
+        <thead><tr><th scope="col">Indicador</th><th scope="col" id="estimacion-principal">Ensayo</th><th scope="col" id="estimacion-base">Base</th></tr></thead>
+        <tbody id="metricas-estimacion"></tbody>
+      </table>
+      <p id="ventana-estimacion" class="ayuda"></p>
+      <button type="button" class="enlace ver-modelo">Ver modelo del observador en escena</button>
+    </details>
+  </section>
+</main>
+
+<dialog id="guia">
+  <form method="dialog"><button aria-label="Cerrar" class="cerrar">×</button></form>
+  <h2>Cómo ensayar una planta</h2>
+  <p><a href="/lazos" id="ver-lazos" target="_blank" rel="noopener">Explorar lazo abierto, lazo cerrado y ESO ↗</a>. Compara la respuesta libre, el control clásico y ADRC ante un pequeño escalón de par. La guía abre los modelos locales nominales en otra pestaña y conserva este ensayo.</p>
+  <p>Elige una planta, un controlador y un observador. En <strong>Comparar con</strong> puedes seleccionar el comparador clásico de la planta u otro par de controlador y observador. Pulsa <strong>Simular ensayo</strong> para probar ambos con las mismas condiciones iniciales y cargas. Cambia de serie sobre la escena. Pulsa en una gráfica o en un evento para ver ese instante.</p>
+  <h3>Cargas y movimiento</h3>
+  <p>Las flechas muestran la dirección de la gravedad y las cargas externas. Sus longitudes son ilustrativas. Los puntos de las vigas son nodos de elementos finitos. Amplificar la flexión solo cambia el dibujo. La dinámica es plana y conserva un modo de flexión por pieza flexible.</p>
+  <h3>Control y relevo</h3>
+  <p>ωc ajusta la respuesta del lazo, ωo la rapidez del ESO o Luenberger y el factor de b₀ la ganancia estimada de la entrada. B hereda los ajustes de A salvo que definas un perfil distinto. En el relevo se conservan el estado físico, la estimación, la covarianza y la memoria del controlador. Un cambio de ganancias puede producir un salto de par. Un fallo sin respaldo detiene el ensayo.</p>
+  <p>Usa <strong>Fijar ensayo</strong>, modifica las ganancias o elige otro par de controlador y observador. Al volver a simular, la curva discontinua mostrará el ensayo guardado. Si cambias las condiciones físicas, el escenario o el horizonte, se aplica la selección de <strong>Comparar con</strong>. El JSON incluye los dos perfiles de la comparación visible.</p>
+  <p>El observador de GPI registra las estimaciones en paralelo. El control GPI usa la medición y una reconstrucción integral. El comparador clásico usa la posición medida y ejecuta un ESO. En el péndulo doble, el control clásico también usa la velocidad estimada por ese observador. Usa <strong>Señal</strong> para contrastar las estimaciones con los estados de la planta y revisa los errores RMS en <strong>Precisión del observador</strong>.</p>
+  <h3>Ensayo con ruido</h3>
+  <p>Prueba <a href="/banco?planta=brazo&amp;controlador=ADRC&amp;observador=Kalman&amp;referencia=ADRC/ESO&amp;ruido=0.02&amp;senal=residuos">ADRC con Kalman frente al ESO en el brazo</a>. El enlace abre un ensayo nuevo. En <strong>Sensor y filtro Kalman</strong> distingue el ruido real del sensor de la σ que presupone el filtro. La semilla hace repetible la comparación.</p>
+  <p>En <strong>Error del sensor y del observador</strong>, cada curva muestra la diferencia con la posición real. La banda de Kalman indica dos desviaciones típicas a cada lado de la estimación. La cobertura mide cuántos estados reales quedaron dentro de esa banda. El NIS compara la innovación al cuadrado con su varianza prevista. Un valor medio grande puede indicar ruido subestimado o dinámica sin modelar.</p>
+  <p>En el <a href="/banco?planta=pendulo&amp;controlador=ADRC&amp;observador=Kalman%20FEM&amp;referencia=ADRC/Kalman&amp;ruido=0.02&amp;senal=flexion1">ejemplo de péndulo con Kalman FEM</a> se estiman ocho estados mecánicos y el par equivalente en el eje. Una fuerza en punta puede sesgar estas estimaciones.</p>
+  <p><a href="/banco?planta=pendulo&amp;controlador=GPI&amp;observador=Kalman%20FEM%202&amp;referencia=GPI/Kalman%20FEM&amp;ruido=0.02&amp;fuerza=0.02&amp;senal=flexion1">Compara uno y dos sensores con GPI</a>. <strong>Kalman FEM 2</strong> mide también el segundo ángulo y estima la fuerza transversal. Cambia la serie sobre la escena para ver cada estimación sobre el mismo movimiento. Compara sus errores en <strong>Precisión del observador</strong>.</p>
+  <h3>Indicadores</h3>
+  <p>El error de seguimiento es la diferencia entre el estado real y la consigna. El RMS resume su magnitud desde que se aplica la carga. La recuperación requiere permanecer en ±1° o ±1 mm durante al menos los últimos 100 ms. La limitación mide la fracción de muestras de control en que el motor no entregó el par solicitado.</p>
+  <p>Solo simulación. Los límites detienen el cálculo antes de modelar una caída, impacto o pérdida de contacto. <a href="/3d">Abrir el visor original</a>.</p>
+</dialog>
+<dialog id="modelo-observador" aria-labelledby="modelo-titulo">
+  <form method="dialog"><button aria-label="Cerrar" class="cerrar">×</button></form>
+  <h2 id="modelo-titulo"></h2>
+  <p id="modelo-resumen"></p>
+  <div id="modelo-estados"></div>
+  <p id="modelo-detalle"></p>
+  <div id="matrices"></div>
+  <p id="modelo-nota"></p>
+</dialog>
+<dialog id="registro">
+  <form method="dialog"><button aria-label="Cerrar" class="cerrar">×</button></form>
+  <h2>Registro de la misión</h2><p id="mision"></p><div id="lista"></div>
+</dialog>
+<dialog id="archivos">
+  <form method="dialog"><button aria-label="Cerrar" class="cerrar">×</button></form>
+  <h2>Exportar ensayo</h2>
+  <p id="descripcion-exportar"></p>
+  <button id="csv">CSV · series de ambos controladores</button>
+  <button id="json">JSON · parámetros, señales y eventos</button>
+  <button id="imagen">PNG · vista actual</button>
+</dialog>
+</body>
+</html>

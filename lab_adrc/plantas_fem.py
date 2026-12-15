@@ -4,6 +4,7 @@ import csv
 import json
 from math import isfinite, sqrt
 from pathlib import Path
+from typing import NamedTuple
 
 from .fem import Viga, ceros, exterior, mv, producto, resolver
 
@@ -89,17 +90,30 @@ def integrar(p, x, f, observar, valido, motivo, energia, potencias):
                 instante_aplicado_s=cambio*dt,max_residuo_energia_J=max_residuo)
 
 
-def bola_viga(p):
+class ModeloBola(NamedTuple):
+    viga: Viga
+    masa_rodante: float
+    inercia: float
+    amortiguamiento_modal: float
+    peso_modal_viga: float
+
+
+def modelo_bola(p):
     L=.40
     v=Viga(L,p["EI"],p["masa_lineal"],p["elementos"],"articulada")
+    return ModeloBola(v, 1.4*p["masa_bola"], p["masa_lineal"]*L**3/12,
+                      2*p["zeta"]*sqrt(v.mm*v.kk),
+                      sum(p["gravedad"]*v.rho*w*v.en(s)[0] for s,w in v.cuadratura()))
+
+
+def bola_viga(p):
+    v, me, j, cd, peso_modal_viga = modelo_bola(p)
+    L = v.largo
     g, mb = p["gravedad"],p["masa_bola"]
-    j=p["masa_lineal"]*L**3/12
-    cd=2*p["zeta"]*sqrt(v.mm*v.kk)
     cr=p["viscosidad"]
     ca=p["viscosidad2"]
     k=p["suspension"]
-    me=1.4*mb   # solid sphere, pure rolling
-    fm0=g*mb+sum(g*v.rho*w*v.en(s)[0] for s,w in v.cuadratura())
+    fm0=g*mb+peso_modal_viga
     def ode(q,torque):
         x,alpha,eta,dx,da,de=q
         phi,slope=v.en(x)
@@ -128,7 +142,17 @@ def bola_viga(p):
                      nota="Carga móvil y pendiente se evalúan aparte; K no es el jacobiano total."))
 
 
-def pendulo_doble(p):
+class ModeloPenduloDoble(NamedTuple):
+    vigas: tuple
+    masa: list
+    amortiguamiento: list
+    rigidez_elastica: list
+    rigidez_gravitatoria: list
+    rigidez_total: list
+    bisagra: list
+
+
+def modelo_pendulo_doble(p):
     L1,L2=.34,.27
     v1=Viga(L1,p["EI"],p["masa_lineal"],p["elementos"],"empotrada")
     v2=Viga(L2,p["EI2"],p["masa_lineal2"],p["elementos"],"empotrada")
@@ -152,6 +176,12 @@ def pendulo_doble(p):
         exterior(matriz,base,a)
         exterior(matriz,bisagra,b)
     KT=[[k+gg for k,gg in zip(a,b)] for a,b in zip(K,G)]
+    return ModeloPenduloDoble((v1, v2), M, D, K, G, KT, bisagra)
+
+
+def pendulo_doble(p):
+    (v1, v2), M, D, K, G, KT, _ = modelo_pendulo_doble(p)
+    L1, L2 = v1.largo, v2.largo
     def ode(s,torque):
         q,dq=s[:4],s[4:]
         fuerza=[torque,0,0,0]

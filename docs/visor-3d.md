@@ -1,5 +1,8 @@
 # Visor 3D de plantas MLOP
 
+El [banco de dinámica](banco-dinamica.md) reúne los ajustes, las curvas y el
+relevo entre agentes en una escena 3D. Esta página describe el visor original.
+
 ```sh
 docker compose --profile lab up --build lab-adrc
 ```

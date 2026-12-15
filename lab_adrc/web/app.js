@@ -1,4 +1,5 @@
 "use strict";
+const solicitar = window.MLOPWeb?.solicitar ?? window.fetch.bind(window);
 const $=id=>document.getElementById(id);
 const campos={
  carga:["Carga (kg)",.12,0,.5,.01],viscosidad:["Viscosidad (N·m·s/rad)",.04,0,.15,.005],
@@ -25,7 +26,7 @@ async function ejecutar(){
  parar();$("simular").disabled=true;$("estado").textContent="Calculando…";
  try{
   const valores=Object.fromEntries(Object.keys(campos).map(k=>[k,$(k).valueAsNumber]));
-  const r=await fetch("/api/simular",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(valores)});
+  const r=await solicitar("/api/simular",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(valores)});
   const a=await r.json();if(!r.ok)throw Error(a.error);
   datos=a;$("tiempo").max=a.ADRC.muestras.length-1;
   $("tiempo").value=a.ADRC.muestras.findIndex(m=>m[0]>=a.parametros.instante);

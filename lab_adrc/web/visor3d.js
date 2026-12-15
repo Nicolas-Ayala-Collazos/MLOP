@@ -1,4 +1,5 @@
 "use strict";
+const solicitar = window.MLOPWeb?.solicitar ?? window.fetch.bind(window);
 const $=id=>document.getElementById(id);
 const presets={
  brazo:{titulo:"Brazo rígido",alterno:"Torque limitado",ruta:"/api/simular",datos:{limite:.25,carga:.25,perturbacion:-.35}},
@@ -36,7 +37,7 @@ async function cargar(){
  try{
   const parametros=ensayo.value==="alterno"?p.datos:{};
   const payload=p.planta?{planta:p.planta,parametros}:parametros;
-  const res=await fetch(p.ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const res=await solicitar(p.ruta,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const r=await res.json();if(s!==req)return;
   if(!res.ok)throw Error(r.error);
   datos=r;tipo=eleccion;rotor=[];
@@ -47,7 +48,7 @@ async function cargar(){
   tiempo.max=filas().length-1;tiempo.value=0;play.disabled=false;
   $("titulo-3d").textContent=p.titulo;
   $("estado-3d").textContent=r.estado&&r.estado!=="completo"?"El ensayo se detuvo al salir del dominio del modelo.":"Ensayo listo.";
-  history.replaceState(null,"","/3d?planta="+tipo);
+  history.replaceState(null,"","?planta="+tipo);
   render();
  }catch(e){if(s===req)$("estado-3d").textContent=e.message;}
 }
