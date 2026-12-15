@@ -44,3 +44,19 @@ El límite bajo sostiene el equilibrio inicial (~0,573 N·m), pero no permite
 mantener 30° tras la carga (se necesitarían ~0,753 N·m). El pico grande es
 una excursión idealizada sin topes, no una trayectoria realizable.
 No compararlo como si fuera la misión normalizada ni una prueba ROS 2 o FEM.
+
+### Leer los modos del mismo brazo
+
+En `lazo_abierto_local`, fija el par al equilibrio anterior al escalón
+(~0,573 N·m a 30°), usa el estado [Δángulo, Δvelocidad] y la entrada Δpar.
+El ángulo es la salida. Parte de J·q″ = u − b·q′ − k_g·cos(q): localmente,
+el denominador es J·s² + b·s − k_g·sin(q₀). En el JSON los coeficientes
+van de mayor a menor potencia y los polos y componentes de los vectores
+usan pares [real, imaginaria]. Los vectores se escalan a Δángulo = 1.
+Comprueba A·v = λ·v y las derivadas por diferencias centrales con el test.
+El polo positivo (~+3,66 s⁻¹) explica por qué un pequeño desplazamiento
+crece aunque el par alcance para sostener el ángulo exacto. El negativo
+(~−6,57 s⁻¹) describe el modo que decae. No son los polos con PD o ADRC,
+ni una predicción del movimiento grande cuando satura. Si el par de equilibrio
+excede el límite, la matriz corresponde a la planta ideal, no a un punto
+que el actuador limitado pueda sostener.

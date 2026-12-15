@@ -39,3 +39,40 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertLessEqual(abs(aplicado), p["limite"])
                 if t < p["instante"]:
                     self.assertAlmostEqual(solicitado, aplicado)
+
+    def test_linearizacion_contra_la_aceleracion_del_simulador(self):
+        from lab_adrc.modelo import (Parametros, _coeficientes_mecanicos,
+                                     _torque_neto, linealizar_lazo_abierto)
+        for datos in ({}, {"objetivo": -30, "viscosidad": 0, "limite": .1}):
+            with self.subTest(datos=datos):
+                p = Parametros.validar(datos)
+                lazo = linealizar_lazo_abierto(p)
+                j, kg = _coeficientes_mecanicos(p)
+                q, u = lazo["angulo_equilibrio_rad"], lazo["torque_equilibrio_Nm"]
+                eps = 1e-6
+
+                def f(angulo, velocidad, torque):
+                    return _torque_neto(angulo, velocidad, torque, 0., p.viscosidad, kg) / j
+
+                self.assertAlmostEqual(f(q, 0., u), 0.)
+                self.assertEqual(lazo["equilibrio_factible"], not datos)
+                for mas, menos, esperado in (
+                    (f(q+eps, 0., u), f(q-eps, 0., u), lazo["A"][1][0]),
+                    (f(q, eps, u), f(q, -eps, u), lazo["A"][1][1]),
+                    (f(q, 0., u+eps), f(q, 0., u-eps), lazo["B"][1][0]),
+                ):
+                    self.assertAlmostEqual((mas-menos)/(2*eps), esperado, places=6)
+
+    def test_polos_y_vectores_del_informe(self):
+        from lab_adrc.benchmark import benchmark
+        nominal, limitado = [c["lazo_abierto_local"] for c in benchmark()["casos"]]
+        self.assertEqual(nominal, limitado)
+        a, modos = nominal["A"], nominal["modos"]
+        self.assertAlmostEqual(modos[0]["polo_s_inv"][0], 3.6635, places=4)
+        self.assertAlmostEqual(modos[1]["polo_s_inv"][0], -6.5726, places=4)
+        for modo in modos:
+            polo = complex(*modo["polo_s_inv"])
+            vector = [complex(*par) for par in modo["vector"]]
+            for fila, v in zip(a, vector):
+                self.assertAlmostEqual(abs(sum(x*y for x, y in zip(fila, vector))-polo*v),
+                                       0., places=8)
