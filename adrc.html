@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="publico.css">
+<meta name="referrer" content="no-referrer">
+<script src="publico.js" defer></script>
+<title>MLOP | Laboratorio ADRC</title><link rel="stylesheet" href="estilo.css"><script src="app.js" defer></script></head>
+<body>
+<noscript>Activa JavaScript para simular o descarga el proyecto desde GitHub.</noscript>
+<div id="motor-web" role="status" aria-live="polite" hidden></div><header><p class="marca">MLOP / LAB 01</p><h1>¿Cómo se recupera el brazo?</h1>
+<p>Sostén la articulación en un ángulo, aplica una carga y compara PD con ADRC. Simulación sintética, sin hardware.</p></header>
+<nav class="enlace"><a href="./">Banco de dinámica 3D →</a> · <a href="fem.html">Plantas por elementos finitos →</a> · <a href="cubo.html">Cubo con rueda de reacción →</a> · <a href="visor3d.html?planta=brazo">Abrir simulador 3D →</a></nav><main><form id="parametros">
+<h2>Configura el ensayo</h2><div class="preajustes"><button type="button" id="base">Base</button><button type="button" id="pesado">Carga pesada</button><button type="button" id="tope">Torque limitado</button></div>
+<fieldset><legend>Planta y entorno</legend><div id="planta" class="campos"></div></fieldset>
+<fieldset><legend>Controlador</legend><div id="control" class="campos"></div></fieldset>
+<button id="simular" class="primario">Simular</button><p id="estado" role="status" aria-live="polite"></p>
+</form><section id="resultados" aria-label="Resultados">
+<div class="tarjeta"><div class="titulo"><h2>Articulación</h2><span id="reloj">—</span></div>
+<canvas id="brazo" width="680" height="300" role="img" aria-label="Esquema lateral del brazo; PD ámbar, ADRC azul"></canvas>
+<label for="tiempo">Tiempo de simulación</label><div class="tiempo"><input id="tiempo" type="range" min="0" max="0" value="0"><button type="button" id="animar">Reproducir</button><button type="button" id="csv" disabled>Descargar CSV</button></div></div>
+<div class="tarjeta"><h2>Resultados después de la perturbación</h2><div id="metricas"></div>
+<p class="nota">Recuperación: último tramo continuo dentro de ±1° y con velocidad ≤0,035 rad/s durante al menos 50 ms, hasta el fin del ensayo.</p></div>
+<div class="tarjeta"><h2>Ángulo (°)</h2><canvas id="angulo" width="680" height="240" role="img" aria-label="Ángulo del brazo y referencia frente al tiempo"></canvas>
+<h2>Torque aplicado (N·m)</h2><canvas id="torque" width="680" height="240" role="img" aria-label="Torques aplicados por PD y ADRC frente al tiempo"></canvas>
+<p class="nota"><span class="pd">● PD</span> <span class="adrc">● ADRC</span> · Línea punteada vertical: escalón de carga. Línea vertical clara: tiempo seleccionado. El CSV incluye también el torque solicitado.</p></div></section></main></body></html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="publico.css">
+<meta name="referrer" content="no-referrer">
+<script src="publico.js" defer></script>
+<title>MLOP | Visor 3D de plantas</title><link rel="stylesheet" href="estilo.css"><script src="escena3d.js" defer></script><script src="visor3d.js" defer></script></head>
+<body>
+<noscript>Activa JavaScript para simular o descarga el proyecto desde GitHub.</noscript>
+<div id="motor-web" role="status" aria-live="polite" hidden></div><header><p class="marca">MLOP / VISTAS 3D</p><h1>Explora cada planta</h1><p>Geometría paramétrica en 3D y movimiento calculado por el simulador.</p></header>
+<nav class="enlace"><a href="./">Banco de dinámica 3D →</a> · <a href="adrc.html">ADRC</a> · <a href="fem.html">Plantas flexibles</a> · <a href="cubo.html">Cubo inercial</a></nav>
+<main class="vista3d"><form id="ajustes-3d"><h2>Planta individual</h2>
+<label for="planta-3d">Modelo</label><select id="planta-3d"><option value="brazo">Brazo rígido</option><option value="bola">Bola sobre viga flexible</option><option value="pendulo">Péndulo doble invertido</option><option value="cubo">Cubo con rueda de reacción</option></select>
+<label for="escenario-3d">Ensayo</label><select id="escenario-3d"><option value="base">Base</option><option value="alterno">Alternativo</option></select>
+<div id="control-3d"><label for="serie-3d">Control del brazo</label><select id="serie-3d"><option value="ADRC">ADRC</option><option value="PD">PD</option></select></div>
+<fieldset><legend>Cámara ortográfica</legend><div class="preajustes" id="vistas-3d">
+<button type="button" data-vista="iso">Isométrica</button><button type="button" data-vista="frente">Frontal</button><button type="button" data-vista="atras">Trasera</button>
+<button type="button" data-vista="izquierda">Lateral izq.</button><button type="button" data-vista="derecha">Lateral der.</button>
+<button type="button" data-vista="arriba">Superior</button><button type="button" data-vista="abajo">Inferior</button>
+</div><label for="zoom-3d">Zoom</label><input id="zoom-3d" type="range" min=".55" max="1.8" step=".05" value="1"></fieldset>
+<p id="estado-3d" role="status" aria-live="polite"></p>
+<p class="nota">Arrastra para orbitar. Las cámaras fijas también funcionan con teclado.</p></form>
+<section aria-label="Escena individual">
+<div class="tarjeta"><div class="titulo"><h2 id="titulo-3d">Escena</h2><span id="reloj-3d">—</span></div>
+<canvas id="escena-3d" width="920" height="555" role="img" aria-label="Simulador tridimensional de una planta"></canvas>
+<label for="tiempo-3d">Tiempo simulado</label><div class="tiempo"><input type="range" id="tiempo-3d" min="0" max="0" value="0"><button type="button" id="play-3d" disabled>Reproducir</button></div>
+<p class="nota" id="detalle-3d"></p></div>
+<p class="nota">Modelo visual, no CAD editable. La física continúa en los modelos actuales: movimiento planar, flexión modal donde corresponde y cubo sobre una arista. El visor proyecta esa geometría en espacio 3D.</p></section></main>
+</body></html>

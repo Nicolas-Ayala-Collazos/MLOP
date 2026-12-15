@@ -1,0 +1,15 @@
+MLOP · Código fuente y licencias
+https://github.com/Nicolas-Ayala-Collazos/MLOP
+LICENSE.txt
+
+pyodide 314.0.8
+https://github.com/pyodide/pyodide/tree/314.0.8
+pyodide/pyodide-LICENSE.txt
+
+python v3.14.2
+https://github.com/python/cpython/tree/v3.14.2
+pyodide/python-LICENSE.txt
+
+emscripten 5.0.3
+https://github.com/emscripten-core/emscripten/tree/5.0.3
+pyodide/emscripten-LICENSE.txt

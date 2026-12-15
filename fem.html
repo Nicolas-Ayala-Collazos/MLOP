@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="publico.css">
+<meta name="referrer" content="no-referrer">
+<script src="publico.js" defer></script>
+<title>MLOP | Plantas por elementos finitos</title><link rel="stylesheet" href="estilo.css"><script src="fem.js" defer></script></head>
+<body>
+<noscript>Activa JavaScript para simular o descarga el proyecto desde GitHub.</noscript>
+<div id="motor-web" role="status" aria-live="polite" hidden></div><header><p class="marca">MLOP / LAB 02</p><h1>Cuando la estructura se dobla</h1>
+<p>Cambia material, gravedad o suspensión. Compara qué sucede con la pieza y su movimiento.</p></header>
+<nav class="enlace"><a href="./?planta=bola">Banco de dinámica 3D →</a> · <a href="adrc.html">← Volver al ensayo PD y ADRC</a> · <a href="cubo.html">Cubo con rueda de reacción →</a> · <a href="visor3d.html?planta=bola">Abrir simulador 3D →</a></nav>
+<main><form id="fem-form"><h2>Configura la planta</h2>
+<label for="planta-fem">Planta</label><select id="planta-fem"><option value="bola_viga">Bola sobre viga</option><option value="pendulo_doble">Péndulo doble invertido</option></select>
+<fieldset><legend>Propiedades físicas</legend><div id="fem-campos" class="campos"></div></fieldset>
+<button id="fem-run" class="primario" disabled>Simular</button><p id="fem-estado" role="status" aria-live="polite"></p></form>
+<section><div class="tarjeta"><h2>Esquema en el instante seleccionado</h2>
+<canvas id="fem-dibujo" width="680" height="310" role="img" aria-label="Deformación y posición de la planta"></canvas>
+<label for="fem-tiempo">Tiempo <span id="fem-reloj"></span></label>
+<input id="fem-tiempo" type="range" min="0" max="0" value="0">
+<p class="nota">Vista lateral sin exageración de flexión. Si el ensayo sale del dominio del modelo, se detiene.</p></div>
+<div class="tarjeta"><h2>Traza de la simulación</h2><label for="senal">Señal graficada</label><select id="senal"></select>
+<canvas id="fem-traza" width="680" height="240" role="img" aria-label="Señal graficada en el tiempo"></canvas>
+<p id="modos"></p></div>
+<div class="tarjeta"><h2>Cómo se dobla cada pieza</h2>
+<canvas id="fem-modos" width="680" height="265" role="img" aria-label="Primer modo de flexión de cada viga, normalizado a 1"></canvas>
+<p class="nota">La línea clara es la viga recta y los puntos marcan los nodos de la malla. La amplitud normalizada facilita comparar formas; no representa una deformación medida.</p>
+<h2>Balance de energía (J)</h2>
+<canvas id="fem-energia" width="680" height="245" role="img" aria-label="Cambio de energía, trabajo y energía disipada"></canvas>
+<p class="nota"><span class="adrc">● Δ energía</span> <span class="pd">● Trabajo externo</span> ● Disipación. El residuo se puede graficar por separado en el selector de señales.</p>
+<p id="fem-residuo" class="nota"></p><div class="exportar"><button type="button" id="fem-csv" disabled>Descargar traza CSV</button>
+<button type="button" id="fem-json" disabled>Descargar JSON con matrices</button></div></div></section></main></body></html>

@@ -1,0 +1,8 @@
+#motor-web{position:fixed;z-index:10;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);padding:12px 20px;background:#142f47;color:#fff;border-radius:8px;box-shadow:0 5px 22px #05132535;font:500 14px/1.45 "Segoe UI",sans-serif;pointer-events:none}
+#motor-web[hidden]{display:none}
+.acciones .recurso{color:#0c599f;text-decoration:none;font-weight:600;margin:0 4px}
+.acciones .recurso:hover{text-decoration:underline;text-underline-offset:3px}
+#guia .recursos{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:600}
+#guia .nota-web{padding:10px 12px;background:#eff6fd;color:#284866;border-radius:6px}
+@media(max-width:965px){.acciones .recurso{display:none}}
+@media(max-width:360px){.acciones .chip{display:none}}

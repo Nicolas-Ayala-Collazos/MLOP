@@ -1,0 +1,1 @@
+{"masa":[0.36,0.15,0.8],"lado":[0.1,0.06,0.18],"inercia_rueda":[8e-05,3e-05,0.00025],"gravedad":[9.81,3,12],"viscosidad":[0.001,0,0.008],"torque_max":[0.04,0.005,0.12],"velocidad_max":[260,20,500],"angulo_inicial":[2.0,-12,12],"golpe":[0.025,-0.2,0.2],"duracion":[5.0,2,8]}
