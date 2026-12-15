@@ -12,6 +12,8 @@
 
 Pick the arm, ball on beam, double pendulum or reaction-wheel cube. Change a load or gain and press **Simular ensayo**. The default example opens immediately. New trials run on your device using Python in WebAssembly. Share the resulting URL or export the data. The browser simulates agent handover. Use the [local ROS 2 setup](docs/banco-ros2.md) for real DDS messages.
 
+**[Try the arm handover at 2 s](https://nicolas-ayala-collazos.github.io/MLOP/?planta=brazo&trayectoria=puntos&estrategia=comparar&referencia=ADRC%2FESO)** and compare ADRC, GPI, PID and state feedback. To run the same trajectory over DDS, run `docker compose --profile ros2 up -d banco-ros2` and open [the local trial](http://127.0.0.1:8082/banco?planta=brazo&trayectoria=puntos&estrategia=comparar&referencia=ADRC%2FESO). The [trajectory and strategy guide](docs/trayectorias-ros2.md) covers waypoint imports, ROS 2 messages and training the k-NN agent on your own trials.
+
 **What should a robot do when the agent driving it loses its link mid-mission?** MLOP is a reproducible ROS 2 Jazzy lab where a Python agent and a native Rust agent hand over a simulated robot mission. The backup agent confirms the robot's position before taking a detour, and stops the robot if it can't. No hardware, GPU or API key needed.
 
 ![Simulated robot: A loses the link at the junction. If B confirms the position, it takes the detour to the same goal. If it can't confirm it, the robot stays put.](docs/assets/relevo-robot-ros2.gif)
