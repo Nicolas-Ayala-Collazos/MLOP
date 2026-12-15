@@ -1,0 +1,22 @@
+name: Idea or new scenario / Idea o escenario nuevo
+description: Propose a new plant, failure scenario, controller or integration. / Propón una planta, escenario de fallo, controlador o integración.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to test? / ¿Qué quieres probar?
+      description: For example a new link failure, a robot model, an observer or a ROS 2 integration.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / Propuesta
+      description: How it could work and how we would know it works (a test, a trace, an expected route).
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution / Contribución
+      options:
+        - label: I'd like to work on this. / Me gustaría trabajar en esto.

@@ -109,9 +109,18 @@ Una **skill** es una guía que Codex puede reutilizar al trabajar en este reposi
 
 Desde la raíz del repo, en Codex CLI puedes invocar una por nombre. Por ejemplo: `$mlop-probar-relevo-ros2 Comprueba el relevo y la parada por aislamiento.` Sigue los [pasos del ejemplo](docs/relevo-ros2-rust.md) si prefieres ejecutar la prueba manualmente.
 
+## Ayuda a probar MLOP
+
+> [!TIP]
+> **Buscamos testers.** Ejecuta la demo en tu equipo y [comparte el resultado](docs/reproduccion-externa.md), aunque todo funcione. Los reportes desde Windows, macOS, placas ARM y otras instalaciones de ROS 2 son los más útiles ahora.
+
 ## Contribuciones
 
-Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
+Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos. Los issues con la etiqueta [good first issue](https://github.com/Nicolas-Ayala-Collazos/MLOP/labels/good%20first%20issue) son un buen punto de partida. Sigue el [código de conducta](CODE_OF_CONDUCT.md).
+
+## Cita MLOP
+
+Si MLOP te sirve en un curso o una investigación, usa el botón **Cite this repository** de GitHub o el archivo [CITATION.cff](CITATION.cff). Las notas de cada versión están en el [registro de cambios](CHANGELOG.md).
 
 ## Laboratorio ADRC interactivo
 
