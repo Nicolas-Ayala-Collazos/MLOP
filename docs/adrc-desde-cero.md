@@ -1,5 +1,7 @@
 # ADRC desde cero: del diagrama al brazo de MLOP
 
+Este primer ejemplo usa una articulación normalizada con inercia unitaria. Para estudiar el brazo con gravedad y fricción, la bola sobre viga, el péndulo doble y el cubo inercial, continúa con [lazo abierto y lazo cerrado por planta](lazos-control.md) y el [taller del ESO](implementacion-eso.md). Las constantes y el paso temporal pertenecen a cada experimento.
+
 ## 1. Qué es y qué controla
 
 **ADRC** (*Active Disturbance Rejection Control*) es un control que estima y compensa perturbaciones mientras el sistema funciona. Imagina que el brazo sostiene una pieza a **60°**, y de repente la pieza ejerce un par extra. El ángulo empieza a cambiar. El observador usa el ángulo medido y el esfuerzo aplicado para estimar **cuánto se está desviando el movimiento del esperado**. El controlador corrige ese efecto sin tener una balanza que mida la carga.

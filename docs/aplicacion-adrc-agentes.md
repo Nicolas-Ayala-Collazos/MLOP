@@ -1,5 +1,7 @@
 # Del ángulo medido al relevo: planta, ADRC y agentes
 
+La función de esta página corresponde al hombro normalizado de la misión ROS. El [banco de cuatro plantas](banco-dinamica.md) tiene sus propias [funciones abiertas y cerradas](lazos-control.md), [leyes de control](control-observadores.md) y [comprobaciones del ESO](implementacion-eso.md).
+
 Este documento describe **la planta sintética que ya ejecuta el paquete**. No es un modelo identificado del CAD ni de un motor físico. La visualización utiliza las piezas STL, pero la simulación es de una sola articulación, sin gravedad, elasticidad, holgura ni ruido. Usa par e inercia normalizados.
 
 Si es tu primer encuentro con el tema, sigue [ADRC desde cero](adrc-desde-cero.md): diagramas, comparación de lazos, álgebra lineal y elección del microcontrolador.

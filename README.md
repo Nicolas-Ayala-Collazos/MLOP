@@ -8,6 +8,10 @@
 
 [Leer en español](README.es.md)
 
+**[Open the 3D simulator in your browser](https://nicolas-ayala-collazos.github.io/MLOP/)** · [Feedback curves](https://nicolas-ayala-collazos.github.io/MLOP/lazos.html) · [Spanish manual](https://nicolas-ayala-collazos.github.io/MLOP/manual.html) · [224 trials](https://nicolas-ayala-collazos.github.io/MLOP/ensayos.html)
+
+Pick the arm, ball on beam, double pendulum or reaction-wheel cube. Change a load or gain and press **Simular ensayo**. The default example opens immediately. New trials run on your device using Python in WebAssembly. Share the resulting URL or export the data. The browser simulates agent handover. Use the [local ROS 2 setup](docs/banco-ros2.md) for real DDS messages.
+
 **What should a robot do when the agent driving it loses its link mid-mission?** MLOP is a reproducible ROS 2 Jazzy lab where a Python agent and a native Rust agent hand over a simulated robot mission. The backup agent confirms the robot's position before taking a detour, and stops the robot if it can't. No hardware, GPU or API key needed.
 
 ![Simulated robot: A loses the link at the junction. If B confirms the position, it takes the detour to the same goal. If it can't confirm it, the robot stays put.](docs/assets/relevo-robot-ros2.gif)
@@ -50,6 +54,27 @@ The Docker viewer shows the package meshes in 3D with the angle measured in the 
 To study the controller step by step: [ADRC from scratch, loops and eigenvalues](docs/adrc-desde-cero.md).
 
 ## Interactive ADRC lab
+
+The [3D dynamics workbench](docs/banco-dinamica.md) simulates the arm, ball on a
+flexible beam, double pendulum and reaction-wheel cube. Compare controllers under
+the same loads, tune both agents and inspect the handover trace. Run
+`python -m lab_adrc.servidor` and open [the workbench](http://127.0.0.1:8081/banco).
+For actual ROS 2 messages, run `docker compose --profile ros2 up banco-ros2` and
+open [the Jazzy version](http://127.0.0.1:8082/banco).
+
+### From plant dynamics to feedback
+
+Explore [open and closed loops for each plant](docs/lazos-control.md) in Spanish.
+The [interactive guide](http://127.0.0.1:8081/lazos) shows step responses,
+transfer functions and their coefficients. Follow the [ESO walkthrough](docs/implementacion-eso.md)
+to check one observer update by hand and see how saturation affects the handover.
+For an offline copy, run `python -m lab_adrc.lazos --html reports/lazos-control.html`.
+
+Compare ADRC, GPI, PID and state feedback with ESO, Luenberger and Kalman
+observers. The [controller and observer guide](docs/control-observadores.md)
+includes reproducible tests and a [one vs. two sensor pendulum experiment](http://127.0.0.1:8081/banco?planta=pendulo&controlador=GPI&observador=Kalman%20FEM%202&referencia=GPI/Kalman%20FEM&ruido=0.02&fuerza=0.02&senal=flexion1).
+
+### Original single-joint experiment
 
 Compare PD and ADRC on a simulated rigid arm. Tune load, gravity, viscosity, disturbance and control parameters; review the curves and download the CSV. From the root: `docker compose --profile lab up --build lab-adrc` and open `http://localhost:8081`. [Guide and experiments](docs/lab-adrc.md).
 
