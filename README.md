@@ -8,6 +8,8 @@
 
 [Leer en español](README.es.md)
 
+> **Start here:** [Watch the arm with Docker](docs/en/docker-arm.md) · [ROS 2 Jazzy demo: Python ↔ Rust](docs/en/ros2-rust-handover.md) · [Handover diagram](docs/flujo-mision.md) · [Help test it](#help-test-mlop) · [Cite](#cite-mlop)
+
 **[Open the 3D simulator in your browser](https://nicolas-ayala-collazos.github.io/MLOP/)** · [Feedback curves](https://nicolas-ayala-collazos.github.io/MLOP/lazos.html) · [Spanish manual](https://nicolas-ayala-collazos.github.io/MLOP/manual.html) · [224 trials](https://nicolas-ayala-collazos.github.io/MLOP/ensayos.html)
 
 Pick the arm, ball on beam, double pendulum or reaction-wheel cube. Change a load or gain and press **Simular ensayo**. The default example opens immediately. New trials run on your device using Python in WebAssembly. Share the resulting URL or export the data. The browser simulates agent handover. Use the [local ROS 2 setup](docs/banco-ros2.md) for real DDS messages.
@@ -16,7 +18,13 @@ Pick the arm, ball on beam, double pendulum or reaction-wheel cube. Change a loa
 
 ![Simulated robot: A loses the link at the junction. If B confirms the position, it takes the detour to the same goal. If it can't confirm it, the robot stays put.](docs/assets/relevo-robot-ros2.gif)
 
-Teaching animation generated from two runs of the Python simulation; it is not a hardware recording or a DDS test. To repeat the real message exchange, follow the [Python ↔ Rust demo on ROS 2 Jazzy](docs/relevo-ros2-rust.md).
+Teaching animation generated from two runs of the Python simulation; it is not a hardware recording or a DDS test. To repeat the real message exchange, follow the [Python ↔ Rust demo on ROS 2 Jazzy](docs/en/ros2-rust-handover.md).
+
+## Who is it for
+
+- **Students and teachers of ROS 2 and control:** a no-install browser lab with ADRC, PID, observers and four plants, plus a manual in Spanish.
+- **Rust in robotics:** a small, tested example of a native Rust node (`ros2-client`) taking over from a Python node on ROS 2 Jazzy, checked in CI.
+- **Multi-agent and fault-tolerance research:** a reproducible way to test what a backup agent may do when the link drops, and when it must stop.
 
 ## Try it in one command
 
@@ -26,7 +34,7 @@ With Docker and Compose running, from the repository root:
 docker compose up --build
 ```
 
-Open http://localhost:8080 to watch the 3D arm and the Python to Rust handover. You don't need ROS 2, Rust or any hardware installed. Details and scenarios: [run the arm with Docker](docs/docker-brazo.md).
+Open http://localhost:8080 to watch the 3D arm and the Python to Rust handover. You don't need ROS 2, Rust or any hardware installed. Details and scenarios: [run the arm with Docker](docs/en/docker-arm.md).
 
 ## What's inside
 
@@ -96,7 +104,7 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-The Python simulation works without installing ROS 2. To test the real message exchange between Python and Rust processes, follow the [ROS 2 Jazzy guide](docs/relevo-ros2-rust.md).
+The Python simulation works without installing ROS 2. To test the real message exchange between Python and Rust processes, follow the [ROS 2 Jazzy guide](docs/en/ros2-rust-handover.md).
 
 ## Quick demo: recover an order or stop
 
@@ -132,13 +140,22 @@ A **skill** is a guide Codex can reuse when working in this repository. It is no
 | [`mlop-verificar-mision`](.agents/skills/mlop-verificar-mision/SKILL.md) | When you change the motion, the message contract or the codec. Repeats losses, retries and stops, and separates predictions from confirmed facts. |
 | [`mlop-probar-relevo-ros2`](.agents/skills/mlop-probar-relevo-ros2/SKILL.md) | When you change the handover between Python and Rust. Explains how to run both processes with Jazzy and check the orders the simulated robot accepts. |
 
-From the repo root, in Codex CLI you can invoke one by name, for example: `$mlop-probar-relevo-ros2 Check the handover and the stop on isolation.` Follow the [example steps](docs/relevo-ros2-rust.md) if you prefer to run the test by hand.
+From the repo root, in Codex CLI you can invoke one by name, for example: `$mlop-probar-relevo-ros2 Check the handover and the stop on isolation.` Follow the [example steps](docs/en/ros2-rust-handover.md) if you prefer to run the test by hand.
+
+## Help test MLOP
+
+> [!TIP]
+> **Call for testers.** Run the demo on your own machine and [share the result](docs/en/reproduce.md), even if everything works. Reports from Windows, macOS, ARM boards and other ROS 2 setups are the most useful right now.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce a problem or propose an improvement using only synthetic examples. A good first contribution is to [reproduce the demo in a clean environment and share the result](docs/reproduccion-externa.md), even if everything works.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce a problem or propose an improvement using only synthetic examples. Issues labeled [good first issue](https://github.com/Nicolas-Ayala-Collazos/MLOP/labels/good%20first%20issue) are a good place to start. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 Most of the detailed docs are in Spanish; issues and pull requests in English or Spanish are welcome.
+
+## Cite MLOP
+
+If MLOP helps your course or research, use the **Cite this repository** button on GitHub or the [CITATION.cff](CITATION.cff) file. Release notes are in the [changelog](CHANGELOG.md).
 
 ## License
 
