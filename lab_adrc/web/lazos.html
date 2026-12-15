@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Compara el lazo abierto, el control clásico y ADRC con ESO en cuatro plantas del banco MLOP.">
+  <title>Lazos de control · MLOP</title>
+  <link rel="stylesheet" href="/lazos.css">
+  <script src="/lazos.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="cabecera">
+    <div class="marco barra-cabecera">
+      <a class="marca" id="inicio" href="/" aria-label="Inicio del laboratorio MLOP">
+        <svg viewBox="0 0 34 36" width="28" height="30" aria-hidden="true"><path fill="#1264c6" d="M17 0 33 9 17 18 1 9Z"/><path fill="#1b92dd" d="M1 12 15.5 20.5V36L1 27.5Z"/><path fill="#122c4d" d="M33 12 18.5 20.5V36L33 12Z"/></svg>
+        MLOP
+      </a>
+      <span class="ruta">Banco de dinámica</span>
+      <a class="ir-banco" id="ir-banco" href="/banco?planta=brazo">Abrir banco <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="marco" id="contenido">
+    <div class="introduccion">
+      <div>
+        <h1>Lazos de control</h1>
+        <p>Compara la salida libre, el control clásico y ADRC con observador de estado extendido (ESO) ante un escalón de par en cada planta.</p>
+      </div>
+      <nav class="saltos" aria-label="Secciones de la guía">
+        <a href="#respuesta-tiempo">Tiempo <span aria-hidden="true">↓</span></a>
+        <a href="#respuesta-frecuencia">Frecuencia <span aria-hidden="true">↓</span></a>
+      </nav>
+    </div>
+
+    <div class="plantas" id="plantas" role="tablist" aria-label="Plantas del banco">
+      <button type="button" id="tab-brazo" data-planta="brazo" role="tab" aria-selected="true" aria-controls="panel-planta" disabled>
+        <svg viewBox="0 0 30 24" aria-hidden="true"><path d="M1 22h17M6 21v-3m6 3v-3M10 12 21 3l4 5-12 9"/><circle cx="9" cy="15" r="4"/><circle cx="24" cy="5" r="3"/></svg> Brazo rígido
+      </button>
+      <button type="button" id="tab-bola" data-planta="bola" role="tab" aria-selected="false" aria-controls="panel-planta" tabindex="-1" disabled>
+        <svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 9q12 7 26 6M9 22h12l-6-8z"/><circle cx="18" cy="8" r="5"/></svg> Bola sobre viga
+      </button>
+      <button type="button" id="tab-pendulo" data-planta="pendulo" role="tab" aria-selected="false" aria-controls="panel-planta" tabindex="-1" disabled>
+        <svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 22h13m-5-3 7-7m0-4-6-5"/><circle cx="10" cy="20" r="2"/><circle cx="20" cy="10" r="2"/><circle cx="11" cy="3" r="2"/></svg> Péndulo doble
+      </button>
+      <button type="button" id="tab-cubo" data-planta="cubo" role="tab" aria-selected="false" aria-controls="panel-planta" tabindex="-1" disabled>
+        <svg viewBox="0 0 30 24" aria-hidden="true"><path d="m15 1 12 11-12 11L3 12Z"/><circle cx="15" cy="12" r="6"/><path d="m15 6v6l5 3m-5-3-5 3"/></svg> Cubo inercial
+      </button>
+    </div>
+
+    <p class="panel estado" id="estado" role="status">Cargando los modelos y las respuestas…</p>
+    <noscript><p class="panel estado">Activa JavaScript para recorrer las respuestas de las cuatro plantas.</p></noscript>
+
+    <div id="panel-planta" role="tabpanel" aria-labelledby="tab-brazo" tabindex="0" hidden>
+      <div class="comparacion">
+        <section class="panel modelo" aria-labelledby="nombre-planta">
+          <h2 id="nombre-planta"></h2>
+          <p id="resumen-planta" class="bajada"></p>
+
+          <dl class="senales">
+            <div><dt><var>u</var><span>Motor</span></dt><dd id="entrada-planta"></dd></div>
+            <div><dt><var>d</var><span>Carga</span></dt><dd id="carga-planta"></dd></div>
+            <div><dt><var>y</var><span>Salida</span></dt><dd id="salida-planta"></dd></div>
+          </dl>
+
+          <div class="bloque-formula">
+            <h3>Planta en lazo abierto</h3>
+            <div class="formula" id="modelo-planta" role="math">
+              <span><var>P(s)</var> =</span>
+              <span class="fraccion"><span id="numerador-planta"></span><span id="denominador-planta"></span></span>
+            </div>
+            <p class="nota-formula" id="unidad-planta"></p>
+          </div>
+
+          <dl class="ganancias">
+            <div><dt><var>ω<sub>c</sub></var> del lazo</dt><dd id="ganancia-wc"></dd></div>
+            <div><dt><var>ω<sub>o</sub></var> del ESO</dt><dd id="ganancia-wo"></dd></div>
+            <div><dt><var>b<sub>0</sub></var> nominal</dt><dd id="ganancia-b0"></dd></div>
+          </dl>
+          <details class="detalle-eso">
+            <summary>Cómo estima el ESO</summary>
+            <p id="entrada-eso"></p>
+            <p>El error <var>e = Δy − z₁</var> corrige los tres estados.</p>
+            <div class="ecuaciones-eso" role="math" aria-label="Derivada de z uno igual a z dos más tres omega o por e. Derivada de z dos igual a z tres más b cero por a más tres omega o al cuadrado por e. Derivada de z tres igual a omega o al cubo por e.">
+              <div>ż₁ = z₂ + 3ω<sub>o</sub>e</div>
+              <div>ż₂ = z₃ + b₀a + 3ω<sub>o</sub><sup>2</sup>e</div>
+              <div>ż₃ = ω<sub>o</sub><sup>3</sup>e</div>
+            </div>
+            <p><var>z₁</var> estima la salida, <var>z₂</var> su velocidad y <var>z₃</var> la aceleración total fuera del modelo nominal. ADRC resta <var>z₃</var> de la aceleración pedida.</p>
+          </details>
+        </section>
+
+        <section class="panel respuesta-tiempo" id="respuesta-tiempo" aria-labelledby="titulo-tiempo">
+          <div class="encabezado-grafica">
+            <div>
+              <h2 id="titulo-tiempo">Respuesta al escalón</h2>
+              <p id="detalle-escalon"></p>
+            </div>
+            <span class="unidad-grafica" id="eje-salida"></span>
+          </div>
+          <fieldset class="leyenda">
+            <legend class="solo-lectura">Curvas visibles</legend>
+            <label class="libre"><input id="serie-libre" type="checkbox" checked><span class="trazo" aria-hidden="true"></span>Lazo abierto</label>
+            <label class="clasico"><input id="serie-clasico" type="checkbox" checked><span class="trazo" aria-hidden="true"></span>Clásico</label>
+            <label class="adrc"><input id="serie-adrc" type="checkbox" checked><span class="trazo" aria-hidden="true"></span>ADRC + ESO</label>
+            <label class="estimacion"><input id="serie-z1" type="checkbox"><span class="trazo" aria-hidden="true"></span>Estimación z₁</label>
+          </fieldset>
+          <div class="grafica">
+            <canvas id="curva-tiempo" role="img" aria-label="Curvas de la salida incremental en función del tiempo" aria-describedby="instrucciones-tiempo">Usa el deslizador para leer los valores de las curvas por instante.</canvas>
+            <p id="sin-series" hidden>Activa una curva para verla en la gráfica.</p>
+          </div>
+          <div class="control control-tiempo">
+            <label for="tiempo">Instante de lectura</label>
+            <output id="lectura-tiempo" for="tiempo" aria-live="off"></output>
+            <input id="tiempo" type="range" min="0" max="0" value="0" aria-describedby="instrucciones-tiempo">
+          </div>
+          <p class="solo-lectura" id="instrucciones-tiempo">Usa las flechas o pulsa sobre la gráfica para elegir un instante. Los valores aparecen debajo del deslizador.</p>
+          <dl class="lecturas-tiempo" aria-label="Valores en el instante de lectura">
+            <div><dt class="libre">Lazo abierto</dt><dd id="lectura-libre"></dd></div>
+            <div><dt class="clasico">Clásico</dt><dd id="lectura-clasico"></dd></div>
+            <div><dt class="adrc">ADRC + ESO</dt><dd id="lectura-adrc"></dd></div>
+            <div><dt class="estimacion">Estimación z₁</dt><dd id="lectura-z1"></dd></div>
+            <div><dt class="estimacion">Perturbación z₃</dt><dd id="lectura-z3"></dd></div>
+          </dl>
+          <p class="pie-grafica">En lazo abierto el par del motor queda fijo. En lazo cerrado el controlador lo ajusta con mediciones y estimaciones. Oculta la curva libre para ampliar las respuestas de lazo cerrado.</p>
+        </section>
+      </div>
+
+      <section class="panel respuesta-frecuencia" id="respuesta-frecuencia" aria-labelledby="titulo-frecuencia">
+        <div class="introduccion-frecuencia">
+          <h2 id="titulo-frecuencia">Respuesta en frecuencia</h2>
+          <p class="bajada">Mueve ω para evaluar las funciones de transferencia continuas en <var>s = jω</var>. La magnitud indica cuánto se amplifica la entrada y la fase, cuánto se desfasa.</p>
+          <div class="control control-frecuencia">
+            <label for="frecuencia">Frecuencia angular</label>
+            <output id="lectura-frecuencia" for="frecuencia" aria-live="off"></output>
+            <input id="frecuencia" type="range" min="0" max="0" value="0" aria-describedby="rango-frecuencia">
+            <div class="rango" id="rango-frecuencia"><span id="omega-min"></span><span id="omega-max"></span></div>
+          </div>
+          <button type="button" class="volver-wc" id="volver-wc">Volver a <var>ω<sub>c</sub></var></button>
+          <p id="nota-frecuencia" class="nota-frecuencia"></p>
+        </div>
+
+        <div class="comparacion-frecuencia">
+          <table id="tabla-frecuencia" aria-describedby="clave-frecuencia">
+            <caption class="solo-lectura">Magnitud y fase en la frecuencia elegida</caption>
+            <thead><tr><th scope="col">Transferencia</th><th scope="col">Clásico</th><th scope="col">ADRC + ESO</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><var>P</var><span>Planta libre</span></th><td id="frecuencia-p" colspan="2"></td></tr>
+              <tr><th scope="row"><var>L</var><span>Retorno abierto</span></th><td id="frecuencia-l-clasico"></td><td id="frecuencia-l-adrc"></td></tr>
+              <tr><th scope="row"><var>T<sub>r</sub></var><span>Seguimiento</span></th><td id="frecuencia-tr-clasico"></td><td id="frecuencia-tr-adrc"></td></tr>
+              <tr><th scope="row"><var>T<sub>d</sub></var><span>Salida por carga</span></th><td id="frecuencia-td-clasico"></td><td id="frecuencia-td-adrc"></td></tr>
+            </tbody>
+          </table>
+          <p class="clave-frecuencia" id="clave-frecuencia">Magnitud <var>|H|</var> en escala lineal y <var>20 log₁₀ |H|</var> en dB. Fase <var>∠H</var> en grados. <var>P</var> y <var>T<sub>d</sub></var> en <span id="unidad-frecuencia"></span>. <var>L</var> y <var>T<sub>r</sub></var> adimensionales.</p>
+          <details class="detalle-transferencias">
+            <summary>Qué entra y qué se mide</summary>
+            <ul>
+              <li><var>P = Y/U</var> es la respuesta de planta al par del motor, con la realimentación desconectada.</li>
+              <li><var>L</var> es la ganancia de retorno al abrir el lazo en el motor. El denominador característico usa la convención <var>1 + L</var>.</li>
+              <li><var>T<sub>r</sub> = Y/R</var> mide una referencia virtual que entra por el término proporcional. Los equilibrios se mantienen fijos.</li>
+              <li><var>T<sub>d</sub> = Y/D</var> mide cuánto se desvía la salida ante un par externo con el lazo de control cerrado.</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel transferencia" id="transferencia" aria-labelledby="titulo-transferencia">
+        <h2 id="titulo-transferencia">Funciones de transferencia</h2>
+        <p class="bajada">Elige el camino de la señal y la ley de control. El numerador expresa cómo entra la señal. El denominador recoge la dinámica del lazo.</p>
+        <div class="elegir-funcion">
+          <label>Camino de la señal
+            <select id="funcion">
+              <option value="P">P · Planta libre</option>
+              <option value="L">L · Retorno abierto</option>
+              <option value="Tr">Tᵣ · Seguimiento</option>
+              <option value="Td" selected>Td · Carga externa</option>
+            </select>
+          </label>
+          <label>Ley de control
+            <select id="ley">
+              <option value="clasico">Clásico</option>
+              <option value="adrc">ADRC + ESO</option>
+            </select>
+          </label>
+        </div>
+        <div class="bloque-formula">
+          <div class="formula" id="modelo-lazo" role="math">
+            <span><var id="simbolo-lazo"></var> =</span>
+            <span class="fraccion"><span id="numerador-lazo"></span><span id="denominador-lazo"></span></span>
+          </div>
+          <p id="interpretacion" class="nota-formula"></p>
+        </div>
+        <details class="coeficientes">
+          <summary>Ver coeficientes para Python y MATLAB</summary>
+          <p>Las listas van de la mayor potencia de <var>s</var> al término constante. Incluyen los ceros y conservan la precisión del cálculo. En MATLAB u Octave con el paquete de control, usa <code>tf(num, den)</code>.</p>
+          <pre id="coeficientes"></pre>
+        </details>
+      </section>
+      <p class="nota-banco" id="nota-banco"></p>
+    </div>
+  </main>
+</body>
+</html>

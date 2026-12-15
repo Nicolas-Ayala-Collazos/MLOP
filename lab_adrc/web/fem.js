@@ -1,4 +1,5 @@
 "use strict";
+const solicitar = window.MLOPWeb?.solicitar ?? window.fetch.bind(window);
 const $=s=>document.getElementById(s);
 const etiquetas={
  gravedad:"Gravedad (m/s²)",EI:"Rigidez EI₁ (N·m²)",EI2:"Rigidez EI₂ (N·m²)",
@@ -26,7 +27,7 @@ async function ejecutar(){
  for(const id of ["fem-csv","fem-json"])$(id).disabled=true;
  try{
   const planta=select.value,parametros=Object.fromEntries(cfg.campos[planta].map(k=>[k,$("p-"+k).valueAsNumber]));
-  const res=await fetch("/api/fem",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({planta,parametros})});
+  const res=await solicitar("/api/fem",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({planta,parametros})});
   const r=await res.json();if(!res.ok)throw Error(r.error);
   resultado=r;$("senal").replaceChildren();
   r.columnas.slice(1).forEach((k,i)=>{let a=document.createElement("option");a.textContent=k;a.value=i+1;$("senal").append(a);});
@@ -133,5 +134,5 @@ function dibujar(){
  linea(d,r.muestras.map(row=>[X(row[0]),Y(row[col])]),"#65dcf3");
  linea(d,[[X(f[0]),15],[X(f[0]),g.height-24]],"#f1f7ff");
 }
-fetch("/api/fem/config").then(r=>{if(!r.ok)throw Error("No cargaron los parámetros");return r.json();})
+solicitar("/api/fem/config").then(r=>{if(!r.ok)throw Error("No cargaron los parámetros");return r.json();})
  .then(r=>{cfg=r;campos();ejecutar();}).catch(e=>{$("fem-estado").textContent=e.message;});

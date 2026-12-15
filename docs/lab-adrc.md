@@ -1,5 +1,9 @@
 # Laboratorio interactivo: PD y ADRC
 
+Para comparar las cuatro plantas, ajustar los controladores de A y B y probar
+el relevo con o sin ROS 2, abre el [banco de dinámica 3D](banco-dinamica.md).
+Las [funciones de transferencia](lazos-control.md) y el [taller del ESO](implementacion-eso.md) emplean los parámetros de ese banco. La ruta `/` que se explica aquí conserva el ensayo original de una sola articulación.
+
 Sostén un brazo a 30° y agrega un torque externo en el segundo 2. La carga se
 mantiene hasta el final. ¿Cuánto se desvía? ¿Vuelve a su sitio? La vista lateral
 y las curvas se leen en el mismo instante; mueve el control de tiempo para verlas.

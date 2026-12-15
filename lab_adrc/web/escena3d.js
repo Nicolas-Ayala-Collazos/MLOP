@@ -148,6 +148,6 @@ const Escena3D=(()=>{
    if(Math.hypot(derecha[i],arriba[i])>.2){ctx.fillStyle=c;ctx.font="bold 12px sans-serif";ctx.fillText(l,p[0]+4,p[1]-3);}
   }
  }
- return {camaras,base,escena,proyeccion,render};
+ return {camaras,base,escena,proyeccion,render,modo};
 })();
 if(typeof module!=="undefined")module.exports=Escena3D;
