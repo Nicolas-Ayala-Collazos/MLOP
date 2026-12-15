@@ -25,3 +25,38 @@ description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy
 - Para las vistas individuales, leer [visor 3D](../../../docs/visor-3d.md).
   Verificar `node tests/test_escena3d.cjs` y abrir `/3d`. Distinguir entre
   geometría visual tridimensional y dinámica planar integradas en este demo.
+
+## Comparación repetible del brazo rígido SI
+
+Desde la raíz, ejecuta `python -m lab_adrc.benchmark > benchmark.json` y
+`python -m unittest discover -s tests -p test_lab_benchmark.py`.
+El informe incluye versión de esquema, parámetros y paso de integración. Parte
+apuntando a 30°, y aplica −0,18 N·m sostenidos desde 2 s hasta 6 s. Solo cambia
+el límite de torque entre escenarios. `null` indica que no recuperó la banda
+antes de finalizar; el porcentaje de saturación se mide desde el escalón.
+
+| Límite | PD: pico / recuperación / saturación | ADRC: pico / recuperación / saturación |
+| --- | --- | --- |
+| 1,50 N·m | 42,27° / no / 0 % | 12,67° / 2,434 s / 0 % |
+| 0,65 N·m | 93,77° / no / 97,65 % | 93,75° / no / 98,10 % |
+
+El límite bajo sostiene el equilibrio inicial (~0,573 N·m), pero no permite
+mantener 30° tras la carga (se necesitarían ~0,753 N·m). El pico grande es
+una excursión idealizada sin topes, no una trayectoria realizable.
+No compararlo como si fuera la misión normalizada ni una prueba ROS 2 o FEM.
+
+### Leer los modos del mismo brazo
+
+En `lazo_abierto_local`, fija el par al equilibrio anterior al escalón
+(~0,573 N·m a 30°), usa el estado [Δángulo, Δvelocidad] y la entrada Δpar.
+El ángulo es la salida. Parte de J·q″ = u − b·q′ − k_g·cos(q): localmente,
+el denominador es J·s² + b·s − k_g·sin(q₀). En el JSON los coeficientes
+van de mayor a menor potencia y los polos y componentes de los vectores
+usan pares [real, imaginaria]. Los vectores se escalan a Δángulo = 1.
+Comprueba A·v = λ·v y las derivadas por diferencias centrales con el test.
+El polo positivo (~+3,66 s⁻¹) explica por qué un pequeño desplazamiento
+crece aunque el par alcance para sostener el ángulo exacto. El negativo
+(~−6,57 s⁻¹) describe el modo que decae. No son los polos con PD o ADRC,
+ni una predicción del movimiento grande cuando satura. Si el par de equilibrio
+excede el límite, la matriz corresponde a la planta ideal, no a un punto
+que el actuador limitado pueda sostener.
