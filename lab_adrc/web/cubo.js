@@ -1,4 +1,5 @@
 "use strict";
+const solicitar = window.MLOPWeb?.solicitar ?? window.fetch.bind(window);
 const $=id=>document.getElementById(id);
 const etiquetas={masa:"Masa del cuerpo (kg)",lado:"Arista (m)",inercia_rueda:"Inercia rotor (kg·m²)",
  gravedad:"Gravedad (m/s²)",viscosidad:"Viscosidad del pivote",torque_max:"Torque máximo (N·m)",
@@ -14,7 +15,7 @@ async function simular(){
  ocupado=true;$("c-run").disabled=true;$("c-csv").disabled=true;$("c-estado").textContent="Calculando…";
  try{
   const p=Object.fromEntries(Object.keys(cfg).map(k=>[k,$("c-"+k).valueAsNumber]));
-  const res=await fetch("/api/cubo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+  const res=await solicitar("/api/cubo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
   const datos=await res.json();if(!res.ok)throw Error(datos.error);r=datos;
   $("c-tiempo").max=r.muestras.length-1;$("c-tiempo").value=0;
   $("c-csv").disabled=false;
@@ -51,7 +52,7 @@ $("c-csv").onclick=()=>{
  const csv=[r.columnas.join(","),...r.muestras.map(m=>m.join(","))].join("\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),a=document.createElement("a");a.href=url;a.download="cubo-inercial.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
 };
-fetch("/api/cubo/config").then(r=>{if(!r.ok)throw Error("No cargaron los parámetros");return r.json();}).then(r=>{
+solicitar("/api/cubo/config").then(r=>{if(!r.ok)throw Error("No cargaron los parámetros");return r.json();}).then(r=>{
  cfg=r;
  for(const [k,[d,lo,hi]] of Object.entries(cfg)){
   const l=document.createElement("label"),n=document.createElement("input");

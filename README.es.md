@@ -2,6 +2,10 @@
 
 [Read in English](README.md)
 
+**[Abrir el simulador 3D sin instalar nada](https://nicolas-ayala-collazos.github.io/MLOP/)** · [Lazos de control](https://nicolas-ayala-collazos.github.io/MLOP/lazos.html) · [Manual](https://nicolas-ayala-collazos.github.io/MLOP/manual.html) · [224 ensayos](https://nicolas-ayala-collazos.github.io/MLOP/ensayos.html)
+
+Elige el brazo, la bola sobre viga, el péndulo doble o el cubo inercial. Ajusta una carga o una ganancia y pulsa **Simular ensayo**. Se abre un ejemplo inicial y los nuevos cálculos se ejecutan en tu navegador. Puedes compartir la dirección del ensayo o exportar sus datos. La web simula el relevo entre agentes. Para intercambiar mensajes por DDS sigue la [guía de ROS 2](docs/banco-ros2.md).
+
 > **Empieza aquí:** [Ver el brazo con Docker](docs/docker-brazo.md) · [Demo ROS 2 Jazzy: Python ↔ Rust](docs/relevo-ros2-rust.md) · [Diagrama del relevo A → B](docs/flujo-mision.md) · [Cómo usar las skills](#skills-de-codex) · [Cómo contribuir](CONTRIBUTING.md)
 
 ¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.
@@ -108,6 +112,27 @@ Desde la raíz del repo, en Codex CLI puedes invocar una por nombre. Por ejemplo
 Revisa [CONTRIBUTING.md](CONTRIBUTING.md) para reproducir un problema o proponer una mejora usando únicamente ejemplos sintéticos.
 
 ## Laboratorio ADRC interactivo
+
+En el [banco de dinámica 3D](docs/banco-dinamica.md) puedes ensayar el brazo,
+la bola sobre viga, el péndulo doble y el cubo inercial. Compara ADRC, GPI, PID
+y realimentación de estados y reproduce el relevo entre agentes. Ejecuta
+`python -m lab_adrc.servidor` y abre [el banco local](http://127.0.0.1:8081/banco).
+Para usar DDS, ejecuta `docker compose --profile ros2 up banco-ros2` y abre
+[el banco con ROS 2 Jazzy](http://127.0.0.1:8082/banco).
+
+### Del modelo al control
+
+1. Estudia [la planta abierta y el lazo cerrado de cada mecanismo](docs/lazos-control.md). En la [guía interactiva](http://127.0.0.1:8081/lazos) compara las curvas, lee las funciones de transferencia y consulta sus coeficientes.
+2. Sigue el [taller del ESO](docs/implementacion-eso.md) para calcular una actualización a mano y verificar el par aplicado durante el relevo.
+3. Contrasta [ADRC, GPI, PID y estados](docs/control-observadores.md#funciones-nominales-de-control) y repite los [cuatro ejemplos con observadores](docs/control-observadores.md#cuatro-ensayos-con-observadores-distintos).
+
+Para guardar las curvas sin conexión, ejecuta `python -m lab_adrc.lazos --html reports/lazos-control.html` y abre el archivo generado.
+
+La [guía de controladores y observadores](docs/control-observadores.md) incluye
+ejemplos con ruido, ESO, Luenberger y Kalman. Para ver qué cambia al añadir un
+segundo sensor, abre [el péndulo con GPI y Kalman FEM](http://127.0.0.1:8081/banco?planta=pendulo&controlador=GPI&observador=Kalman%20FEM%202&referencia=GPI/Kalman%20FEM&ruido=0.02&fuerza=0.02&senal=flexion1).
+
+### Ensayo original de una articulación
 
 Compara PD y ADRC en un brazo rígido simulado. Ajusta carga, gravedad, viscosidad,
 perturbación y parámetros de control; revisa las curvas y descarga el CSV.
