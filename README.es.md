@@ -26,6 +26,10 @@ docker compose up --build
 
 Abre http://localhost:8080 para ver el brazo en 3D con el relevo entre Python y Rust. No necesitas instalar ROS 2, Rust ni hardware. Detalles y escenarios: [ver el brazo con Docker](docs/docker-brazo.md).
 
+![Visor Docker: Python (azul) mueve el brazo, luego Rust (verde) toma el relevo por DDS y confirma dos pasos hasta que el brazo llega a 60°.](docs/assets/visor-brazo-ros2.gif)
+
+Lo que ves en http://localhost:8080 en la corrida por defecto `fallo`. Los cuadros salen del propio código de dibujo del visor con la telemetría de una corrida real del contenedor (nodo ROS 2 Jazzy y agente Rust por DDS). Es solo simulación; no hay motores conectados.
+
 ## Qué incluye
 
 - **Dialecto de grados:** los agentes se pasan el turno con mensajes compactos, como `90°` para «captura validada».

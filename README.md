@@ -28,6 +28,10 @@ docker compose up --build
 
 Open http://localhost:8080 to watch the 3D arm and the Python to Rust handover. You don't need ROS 2, Rust or any hardware installed. Details and scenarios: [run the arm with Docker](docs/docker-brazo.md).
 
+![Docker viewer: Python (blue) moves the arm, then Rust (green) takes over through DDS and confirms two steps until the arm reaches 60°.](docs/assets/visor-brazo-ros2.gif)
+
+What you see at http://localhost:8080 during the default `fallo` run. The frames come from the viewer's own drawing code fed with the telemetry of a real container run (ROS 2 Jazzy node plus the Rust agent over DDS). Simulation only; no motors are connected.
+
 ## What's inside
 
 - **Degree dialect:** agents pass the turn with compact messages, such as `90°` for "capture validated".
