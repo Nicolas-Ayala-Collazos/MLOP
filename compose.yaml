@@ -16,3 +16,16 @@ services:
     read_only: true
     ports:
       - "127.0.0.1:${MLOP_LAB_PUERTO:-8081}:8081"
+
+  banco-ros2:
+    profiles: ["ros2"]
+    image: ros:jazzy-ros-base
+    init: true
+    working_dir: /app
+    volumes:
+      - ./lab_adrc:/app/lab_adrc:ro
+    environment:
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    command: ["python3", "-B", "-m", "lab_adrc.servidor", "--ros2", "--bind", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:${MLOP_BANCO_ROS_PUERTO:-8082}:8081"

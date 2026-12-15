@@ -1,5 +1,9 @@
 # Plantas flexibles: elementos finitos en el laboratorio MLOP
 
+Los ensayos de esta página son pasivos. Para comparar el lazo cerrado PD y ADRC
+en las mismas vigas, abre el [banco de dinámica](banco-dinamica.md) y consulta
+[el modelo de las plantas con control](banco-flexibles.md).
+
 En el [laboratorio interactivo](lab-adrc.md), abre **Plantas por elementos
 finitos** en `http://localhost:8081/fem`. El paquete se arranca igual:
 `docker compose --profile lab up --build lab-adrc`. No requiere instalar
