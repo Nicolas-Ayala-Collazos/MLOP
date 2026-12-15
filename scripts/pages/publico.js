@@ -68,7 +68,7 @@
     const {planta, controlador, observador, escenario, referencia, parametros} = solicitud;
     const campos = configuracion?.plantas[planta]?.campos;
     return campos && controlador === "ADRC" && observador === "ESO" && escenario === "fallo" &&
-      !referencia && Object.entries(parametros).every(([k, v]) => campos[k]?.[0] === v);
+      !referencia && !solicitud.trayectoria && Object.entries(parametros).every(([k, v]) => campos[k]?.[0] === v);
   }
 
   async function solicitar(ruta, opciones = {}) {

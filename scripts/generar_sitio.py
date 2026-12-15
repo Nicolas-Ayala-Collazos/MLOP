@@ -35,13 +35,14 @@ LICENCIAS = {
 # Lista explícita. No se publica el directorio de trabajo, el servidor ni el módulo ROS.
 MODULOS = ("__init__", "api", "banco", "brazo", "control_banco", "cubo", "fem",
            "flexibles", "kalman_modal", "modelo", "observadores", "plantas_fem",
-           "relevo_banco", "rotor")
+           "relevo_banco", "rotor", "seguimiento", "trayectorias", "agente_estrategia")
 PAGINAS = {"banco.html": "index.html", "index.html": "adrc.html", "lazos.html": "lazos.html",
            "cubo.html": "cubo.html", "fem.html": "fem.html", "visor3d.html": "visor3d.html"}
 RUTAS = {"/": "adrc.html", "/banco": "./", "/lazos": "lazos.html",
          "/fem": "fem.html", "/cubo": "cubo.html", "/3d": "visor3d.html"}
 RECURSOS = ("app.js", "banco.css", "banco.js", "cubo.js", "escena3d.js", "estilo.css",
-            "fem.js", "lazos.css", "lazos.js", "mecanismos.js", "visor3d.js")
+            "fem.js", "lazos.css", "lazos.js", "mecanismos.js", "visor3d.js",
+            "trayectorias.js", "trayectorias.css")
 
 
 def recurso(ruta, url, huella):
@@ -82,6 +83,7 @@ def preparar_motor(destino, cache):
         for nombre in MODULOS:
             ruta = f"lab_adrc/{nombre}.py"
             z.write(RAIZ / ruta, ruta)
+        z.write(RAIZ / "lab_adrc/experiencia.json", "lab_adrc/experiencia.json")
 
 
 def conectar(texto, banco, materiales):

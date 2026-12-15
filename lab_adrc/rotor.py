@@ -60,7 +60,7 @@ class Rotor:
         kd = (2 + acople) * wc
         return kp, kd, kh
 
-    def control(self, x, z, wc, b0, adrc):
+    def control(self, x, z, wc, b0, adrc, referencia=None):
         theta, v, w, _ = x
         momento = (self.j + self.jr) * v + self.jr * w
         kp, kd, kh = self.ganancias(wc)
@@ -69,7 +69,8 @@ class Rotor:
         else:
             perturbacion = self.g * theta / self.j
             b0 = self.b0
-        return (-kp * theta - kd * v - kh * momento - perturbacion) / b0
+        r, vr, ar = referencia or (0., 0., 0.)
+        return (ar - kp * (theta-r) - kd * (v-vr) - kh * momento - perturbacion) / b0
 
     def limitar(self, x, pedido):
         w = x[2]

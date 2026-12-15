@@ -12,6 +12,9 @@ on:
       - tests/test_mecanismos.cjs
       - tests/banco_playwright.js
       - tests/pages_playwright.js
+      - tests/trayectorias_playwright.js
+      - scripts/entrenar_agente.py
+      - examples/ros2/trayectoria_brazo.csv
       - scripts/generar_sitio.py
       - 'scripts/pages/**'
       - compose.yaml
@@ -29,6 +32,9 @@ on:
       - tests/test_mecanismos.cjs
       - tests/banco_playwright.js
       - tests/pages_playwright.js
+      - tests/trayectorias_playwright.js
+      - scripts/entrenar_agente.py
+      - examples/ros2/trayectoria_brazo.csv
       - scripts/generar_sitio.py
       - 'scripts/pages/**'
       - compose.yaml
@@ -51,7 +57,8 @@ jobs:
       - run: node --check lab_adrc/web/visor3d.js && node tests/test_escena3d.cjs
       - run: node --check lab_adrc/web/banco.js && node --check lab_adrc/web/lazos.js && node --check tests/banco_playwright.js && node tests/test_mecanismos.cjs
       - run: node --check scripts/pages/motor.mjs && node --check scripts/pages/publico.js && node --check tests/pages_playwright.js
-      - name: Probar la autorización del banco por DDS con ROS 2 Jazzy
+      - run: node --check lab_adrc/web/trayectorias.js && node --check tests/trayectorias_playwright.js
+      - name: Probar trayectoria, mando, estrategia y relevo por DDS con ROS 2 Jazzy
         run: |
           docker run --rm --network none -v "$PWD/lab_adrc:/app/lab_adrc:ro" -v "$PWD/tests:/app/tests:ro" \
             -w /app -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e MLOP_PROBAR_ROS2=1 \

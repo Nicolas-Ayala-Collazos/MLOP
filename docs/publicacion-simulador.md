@@ -4,6 +4,8 @@
 
 ## Primer ensayo
 
+Para seguir objetivos móviles elige **Trayectoria → Secuencia de puntos** y pulsa **Editar**. Puedes importar el [CSV del brazo](../examples/ros2/trayectoria_brazo.csv). El [ejemplo completo](trayectorias-ros2.md) explica el agente de estrategia y la transferencia del ensayo a ROS 2.
+
 1. Elige el brazo, la bola sobre viga, el péndulo doble o el cubo. La primera vista con los ajustes de fábrica ofrece un ejemplo precalculado.
 2. Cambia la gravedad, el rozamiento o una ganancia. Pulsa **Simular ensayo**. La primera ejecución descarga el motor de Python, por lo que puede tardar unos segundos. Los siguientes cálculos reutilizan el proceso mientras la página permanezca abierta.
 3. Pulsa **Agente B** para saltar al relevo. Elige otra señal o arrastra el mecanismo para cambiar el punto de vista. En una pantalla estrecha encontrarás los enlaces al manual y los ejemplos en **Guía**.
@@ -36,6 +38,8 @@ La distribución completa agrega `--materiales reports` al primer comando. Esta 
 python -m unittest discover -s tests -p "test_lab_pages.py" -v
 playwright-cli open http://127.0.0.1:8000/MLOP/
 playwright-cli run-code --filename=tests/pages_playwright.js
+playwright-cli goto http://127.0.0.1:8000/MLOP/
+playwright-cli run-code --filename=tests/trayectorias_playwright.js
 playwright-cli close
 ```
 

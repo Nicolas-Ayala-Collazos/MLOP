@@ -26,6 +26,18 @@ def _validar_identidad(mision, revision, planta, meta):
         raise ValueError("Identidad de ensayo inválida")
 
 
+def _validar_plan(plan):
+    if plan is not None and (not isinstance(plan, str) or not re.fullmatch(r"[0-9a-f]{64}", plan)):
+        raise ValueError("Huella de trayectoria inválida")
+
+
+def _codificar(mensaje):
+    datos = asdict(mensaje)
+    if mensaje.plan is None:
+        del datos["plan"]  # conservar el formato de misiones a punto fijo
+    return json.dumps(datos, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
 def _leer(texto):
     def objeto(pares):
         campos = dict(pares)
@@ -51,9 +63,11 @@ class Estado:
     grado: int
     fase: str
     detalle: str
+    plan: str | None = None
 
     def __post_init__(self):
         _validar_identidad(self.mision, self.revision, self.planta, self.meta)
+        _validar_plan(self.plan)
         grados = {"oferta": (0,), "confirmado": (0,), "fallo": (270,), "final": (180, 270)}
         if (not _numero(self.t_s) or self.t_s < 0 or not isinstance(self.estado, tuple)
                 or not self.estado or not all(_numero(valor) for valor in self.estado)
@@ -64,7 +78,7 @@ class Estado:
             raise ValueError("Estado de ensayo inválido")
 
     def codificar(self):
-        return json.dumps(asdict(self), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        return _codificar(self)
 
     @classmethod
     def leer(cls, texto):
@@ -83,14 +97,16 @@ class Orden:
     meta: float
     agente: str
     grado: int = 90
+    plan: str | None = None
 
     def __post_init__(self):
         _validar_identidad(self.mision, self.revision, self.planta, self.meta)
+        _validar_plan(self.plan)
         if self.agente not in AGENTES or type(self.grado) is not int or self.grado != 90:
             raise ValueError("Orden de autoridad inválida")
 
     def codificar(self):
-        return json.dumps(asdict(self), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        return _codificar(self)
 
     @classmethod
     def leer(cls, texto):
@@ -106,7 +122,7 @@ class Orden:
 def proponer(estado, agente):
     """El agente pide autoridad solo tras observar la oferta confirmada de su turno."""
     if estado.fase == "oferta" and estado.turno == agente:
-        return Orden(estado.mision, estado.revision, estado.planta, estado.meta, agente)
+        return Orden(estado.mision, estado.revision, estado.planta, estado.meta, agente, plan=estado.plan)
     return None
 
 
@@ -117,13 +133,15 @@ def intercambio_local(estado):
 class Relevo:
     """La planta otorga autoridad después de validar una orden para el estado actual."""
 
-    def __init__(self, planta, escenario, objetivo, intercambio=None):
+    def __init__(self, planta, escenario, objetivo, intercambio=None, plan=None):
         if planta not in PLANTAS or escenario not in ESCENARIOS or not _numero(objetivo):
             raise ValueError("Planta, escenario u objetivo inválidos")
         self.mision = uuid4().hex
         self._planta = planta
         self._escenario = escenario
         self._meta = objetivo
+        _validar_plan(plan)
+        self.plan = plan
         self._intercambio = intercambio_local if intercambio is None else intercambio
         self._revision = 0
         self._turno = None
@@ -134,7 +152,7 @@ class Relevo:
 
     def _publicar(self, t, estado, grado, fase, detalle, agente="banco", turno=None):
         mensaje = Estado(self.mision, self._revision, self._planta, self._meta,
-                         t, tuple(estado), turno, grado, fase, detalle)
+                         t, tuple(estado), turno, grado, fase, detalle, self.plan)
         self._registrar(mensaje, agente, grado, detalle)
         self._revision += 1
         return mensaje, self._intercambio(mensaje)
@@ -146,6 +164,8 @@ class Relevo:
                              "meta": mensaje.meta, "estado": list(mensaje.estado),
                              "fase": "orden" if grado == 90 else mensaje.fase,
                              "turno": mensaje.turno})
+        if self.plan is not None:
+            self.eventos[-1]["plan"] = self.plan
 
     def _detener(self, t, estado, motivo, detalle, agente="banco"):
         self._turno = None

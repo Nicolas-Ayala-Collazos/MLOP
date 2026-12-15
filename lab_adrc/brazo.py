@@ -60,9 +60,10 @@ class Brazo:
     def error(self, x):
         return degrees(x[0]-self.r)
 
-    def control(self, x, z, wc, b0, adrc):
+    def control(self, x, z, wc, b0, adrc, referencia=None):
         q, v, f = z if adrc else (*x, 0.)
-        return self.sesgo + (wc*wc*(self.r-q) - 2*wc*v - f)/b0
+        r, vr, ar = referencia or (self.r, 0., 0.)
+        return self.sesgo + (ar + wc*wc*(r-q) - 2*wc*(v-vr) - f)/b0
 
     def derivada(self, x, u, d):
         q, v = x

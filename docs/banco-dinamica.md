@@ -12,6 +12,7 @@ Elige una planta, aplica una carga y observa cómo se recupera cuando otro agent
 
 | Para estudiar | Dónde empezar |
 | --- | --- |
+| Cómo seguir una serie de objetivos, comparar estrategias y ver el relevo | [Trayectorias, agentes y ROS 2](trayectorias-ros2.md) y [CSV del brazo](../examples/ros2/trayectoria_brazo.csv) |
 | Qué pasa al abrir el lazo y cuánto corrige el controlador | [Funciones de transferencia por planta](lazos-control.md) y [curvas interactivas](http://127.0.0.1:8081/lazos) |
 | Cómo se calcula la perturbación y por qué importa el par limitado | [Taller del ESO](implementacion-eso.md) |
 | Cómo obtener las ganancias y comparar PID, estados, GPI y ADRC | [Diseños nominales](control-observadores.md#funciones-nominales-de-control) |
@@ -97,7 +98,7 @@ El controlador rápido y el observador permanecen en el banco. Los agentes autor
 
 `GET /api/lazos` devuelve los ejemplos lineales de las cuatro plantas. Por planta, `planta` y `lazos` contienen coeficientes en potencias descendentes. `frecuencia` expresa cada valor complejo como un par real e imaginario. Las filas de `tiempo` contienen segundos, tres incrementos de salida (libre, clásico y ADRC), la posición incremental estimada por el ESO en la misma unidad y la aceleración residual en SI. Son ejemplos precalculados sin autoridad de agentes ni transporte de mensajes.
 
-`GET /api/banco/config` lista campos, rangos y métodos por planta. `POST /api/banco` acepta JSON local con `planta` y, de forma opcional, `escenario`, `parametros`, `controlador`, `observador` y `referencia`. También puedes reproducir el cálculo directamente en Python.
+`GET /api/banco/config` lista campos, rangos, métodos y ejemplos de trayectoria por planta. `POST /api/banco` acepta JSON local con `planta` y, de forma opcional, `escenario`, `parametros`, `controlador`, `observador`, `referencia` y `trayectoria`. El perfil alternativo va en `referencia` y las posiciones deseadas van en `trayectoria`. Para delegar la elección de la ley principal, sustituye `controlador` y `observador` por `estrategia` con valor `ia` o `comparar`. Cambiar el recorrido libera la serie fijada.
 
 ```python
 from lab_adrc.banco import simular_banco

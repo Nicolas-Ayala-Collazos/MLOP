@@ -6,6 +6,8 @@
 
 Elige el brazo, la bola sobre viga, el péndulo doble o el cubo inercial. Ajusta una carga o una ganancia y pulsa **Simular ensayo**. Se abre un ejemplo inicial y los nuevos cálculos se ejecutan en tu navegador. Puedes compartir la dirección del ensayo o exportar sus datos. La web simula el relevo entre agentes. Para intercambiar mensajes por DDS sigue la [guía de ROS 2](docs/banco-ros2.md).
 
+**[Prueba el relevo del brazo a los 2 s](https://nicolas-ayala-collazos.github.io/MLOP/?planta=brazo&trayectoria=puntos&estrategia=comparar&referencia=ADRC%2FESO)** y compara ADRC, GPI, PID y realimentación de estados. En **ROS 2 y agentes** puedes ver la consigna, el par aplicado y la posición medida en cada tramo. Para probarlo con DDS, ejecuta `docker compose --profile ros2 up -d banco-ros2` y abre [el mismo recorrido local](http://127.0.0.1:8082/banco?planta=brazo&trayectoria=puntos&estrategia=comparar&referencia=ADRC%2FESO). La [guía de trayectorias y agentes de IA](docs/trayectorias-ros2.md) explica cómo importar puntos y entrenar la estrategia con tus ensayos.
+
 > **Empieza aquí:** [Ver el brazo con Docker](docs/docker-brazo.md) · [Demo ROS 2 Jazzy: Python ↔ Rust](docs/relevo-ros2-rust.md) · [Diagrama del relevo A → B](docs/flujo-mision.md) · [Cómo usar las skills](#skills-de-codex) · [Cómo contribuir](CONTRIBUTING.md)
 
 ¿Cómo sabes si dos agentes se coordinan bien cuando falla un canal? MLOP es un laboratorio reproducible para probar **qué mensajes se confirman, qué pasos deben detenerse y qué puede anticiparse sin inventar una confirmación**.

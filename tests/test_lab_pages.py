@@ -49,8 +49,12 @@ class PublicacionTest(unittest.TestCase):
                 self.assertNotIn("lab_adrc/ros_banco.py", z.namelist())
                 self.assertNotIn("lab_adrc/servidor.py", z.namelist())
                 for ruta in z.namelist():
-                    self.assertTrue(ruta.startswith("lab_adrc/") and ruta.endswith(".py"))
+                    self.assertTrue(ruta.startswith("lab_adrc/") and
+                                    (ruta.endswith(".py") or ruta == "lab_adrc/experiencia.json"))
                     self.assertEqual(z.read(ruta), (sitio.RAIZ / ruta).read_bytes())
+                self.assertIn("lab_adrc/experiencia.json", z.namelist())
+                self.assertIn("lab_adrc/trayectorias.py", z.namelist())
+                self.assertNotIn("lab_adrc/trayectorias_ros.py", z.namelist())
 
     def test_verifica_huella_antes_de_instalar(self):
         with TemporaryDirectory() as carpeta:

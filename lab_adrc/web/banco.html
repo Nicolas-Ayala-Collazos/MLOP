@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Banco de dinámica · MLOP</title>
   <link rel="stylesheet" href="/banco.css">
+  <link rel="stylesheet" href="/trayectorias.css">
   <script src="/escena3d.js" defer></script>
   <script src="/mecanismos.js" defer></script>
+  <script src="/trayectorias.js" defer></script>
   <script src="/banco.js" defer></script>
 </head>
 <body>
@@ -32,11 +34,36 @@
   <form id="ajustes" class="panel">
     <div class="titulo"><h2>Parámetros</h2><button type="button" id="restaurar" class="enlace">Restablecer</button></div>
     <div id="parametros">
+      <section id="recorrido" aria-label="Trayectoria y estrategia">
+        <div class="titulo">
+          <label class="escenario" for="trayectoria">Trayectoria</label>
+          <button class="enlace" type="button" id="ver-flujo">ROS 2 y agentes</button>
+        </div>
+        <select id="trayectoria" disabled>
+          <option value="fija">Consigna fija</option>
+          <option value="puntos">Secuencia de puntos</option>
+          <option value="rampa">Rampa suave</option>
+          <option value="onda">Onda suave</option>
+        </select>
+        <div id="perfil-trayectoria" hidden>
+          <button type="button" id="editar-plan" aria-label="Editar trayectoria">
+            <svg id="mini-plan" viewBox="0 0 240 48" aria-hidden="true"></svg>
+            <span id="detalle-plan"></span><strong>Editar</strong>
+          </button>
+          <label class="escenario" for="estrategia">Estrategia de control</label>
+          <select id="estrategia">
+            <option value="manual">Elegir manualmente</option>
+            <option value="ia">IA · predecir con k-NN</option>
+            <option value="comparar">IA · verificar las 4 leyes</option>
+          </select>
+          <p class="ayuda" id="explicacion-plan"></p>
+        </div>
+      </section>
       <fieldset id="metodos" disabled>
         <legend>Control y comparación</legend>
         <div class="seleccion-metodos">
-          <label for="controlador">Controlador<select id="controlador"></select></label>
-          <label for="observador">Observador<select id="observador" aria-describedby="uso-observador"></select></label>
+          <label for="controlador" id="selector-control">Controlador<select id="controlador"></select></label>
+          <label for="observador" id="selector-obs">Observador<select id="observador" aria-describedby="uso-observador"></select></label>
           <label class="selector-referencia" for="referencia">Comparar con<select id="referencia"></select></label>
         </div>
         <p id="uso-observador" class="ayuda"></p>
@@ -95,6 +122,7 @@
     <div id="lecturas" class="panel"></div>
     <div class="panel bitacora">
       <div class="titulo"><h2>Secuencia de agentes</h2><button type="button" id="ver-eventos" class="enlace" disabled>Ver registro</button></div>
+      <button type="button" id="viaje" hidden aria-label="Ver flujo del ensayo y decisión del agente"></button>
       <div id="eventos"></div>
       <p id="resultado"></p>
     </div>
@@ -103,7 +131,7 @@
   <section class="panel" id="analisis" aria-label="Comparación de controladores">
     <div class="titulo"><h2>Respuesta del sistema</h2><button type="button" class="enlace" id="fijar" aria-pressed="false" disabled>Fijar ensayo</button></div>
     <p id="aviso-fijo" hidden></p>
-    <div id="leyenda-ensayos" class="leyenda"><span class="linea" id="nombre-principal">Ensayo</span><span class="linea base" id="nombre-base">Base</span></div>
+    <div id="leyenda-ensayos" class="leyenda"><span class="linea" id="nombre-principal">Ensayo</span><span class="linea base" id="nombre-base">Base</span><span class="linea" id="nombre-plan" hidden>Consigna</span></div>
     <div id="graficas">
       <div>
         <label for="variable">Señal</label>
@@ -127,7 +155,7 @@
       <button type="button" class="enlace ver-modelo">Ver modelo del observador</button>
     </section>
     <div id="resumen">
-      <h3>Tras la perturbación</h3>
+      <h3 id="titulo-metricas">Tras la perturbación</h3>
       <table>
         <thead><tr><th scope="col">Indicador</th><th scope="col" id="col-principal">Ensayo</th><th scope="col" id="col-base">Base</th></tr></thead>
         <tbody id="metricas"></tbody>
@@ -149,6 +177,9 @@
 <dialog id="guia">
   <form method="dialog"><button aria-label="Cerrar" class="cerrar">×</button></form>
   <h2>Cómo ensayar una planta</h2>
+  <h3>Seguir una trayectoria</h3>
+  <p>Abre una <a href="/banco?planta=brazo&amp;trayectoria=puntos&amp;estrategia=comparar&amp;referencia=ADRC/ESO">comparación de cuatro leyes en el brazo</a> o cambia <strong>Trayectoria</strong>. Pulsa <strong>Editar</strong> para pegar tus puntos. La línea verde representa el objetivo en cada instante. La posición real depende de la física y del par disponible.</p>
+  <p>La estrategia manual conserva el método que elijas. El agente k-NN propone una ley a partir de simulaciones previas. <strong>Verificar las 4 leyes</strong> prueba ADRC, GPI, PID y Estados con ESO antes de elegir. Abre <strong>ROS 2 y agentes</strong> para ver el recorrido de los mensajes y la decisión de este ensayo.</p>
   <p><a href="/lazos" id="ver-lazos" target="_blank" rel="noopener">Explorar lazo abierto, lazo cerrado y ESO ↗</a>. Compara la respuesta libre, el control clásico y ADRC ante un pequeño escalón de par. La guía abre los modelos locales nominales en otra pestaña y conserva este ensayo.</p>
   <p>Elige una planta, un controlador y un observador. En <strong>Comparar con</strong> puedes seleccionar el comparador clásico de la planta u otro par de controlador y observador. Pulsa <strong>Simular ensayo</strong> para probar ambos con las mismas condiciones iniciales y cargas. Cambia de serie sobre la escena. Pulsa en una gráfica o en un evento para ver ese instante.</p>
   <h3>Cargas y movimiento</h3>
@@ -163,8 +194,60 @@
   <p>En el <a href="/banco?planta=pendulo&amp;controlador=ADRC&amp;observador=Kalman%20FEM&amp;referencia=ADRC/Kalman&amp;ruido=0.02&amp;senal=flexion1">ejemplo de péndulo con Kalman FEM</a> se estiman ocho estados mecánicos y el par equivalente en el eje. Una fuerza en punta puede sesgar estas estimaciones.</p>
   <p><a href="/banco?planta=pendulo&amp;controlador=GPI&amp;observador=Kalman%20FEM%202&amp;referencia=GPI/Kalman%20FEM&amp;ruido=0.02&amp;fuerza=0.02&amp;senal=flexion1">Compara uno y dos sensores con GPI</a>. <strong>Kalman FEM 2</strong> mide también el segundo ángulo y estima la fuerza transversal. Cambia la serie sobre la escena para ver cada estimación sobre el mismo movimiento. Compara sus errores en <strong>Precisión del observador</strong>.</p>
   <h3>Indicadores</h3>
-  <p>El error de seguimiento es la diferencia entre el estado real y la consigna. El RMS resume su magnitud desde que se aplica la carga. La recuperación requiere permanecer en ±1° o ±1 mm durante al menos los últimos 100 ms. La limitación mide la fracción de muestras de control en que el motor no entregó el par solicitado.</p>
+  <p>El error de seguimiento es la posición real menos la consigna. Con una trayectoria, el RMS y el error acumulado se miden desde el inicio. Con consigna fija, el RMS se mide desde la carga y la recuperación requiere permanecer en ±1° o ±1 mm durante al menos los últimos 100 ms. La limitación mide la fracción de muestras de control en que el motor no entregó el par solicitado.</p>
   <p>Solo simulación. Los límites detienen el cálculo antes de modelar una caída, impacto o pérdida de contacto. <a href="/3d">Abrir el visor original</a>.</p>
+</dialog>
+<dialog id="editor-plan" aria-labelledby="titulo-editor">
+  <form method="dialog"><button class="cerrar" aria-label="Cancelar edición">×</button></form>
+  <h2 id="titulo-editor">Editar trayectoria</h2>
+  <p id="unidad-plan"></p>
+  <svg id="previa-plan" viewBox="0 0 500 168" role="img" aria-label="Posición deseada en el tiempo"></svg>
+  <section id="editor-puntos">
+    <div class="titulo"><label for="pares">Tiempo y posición</label><button type="button" id="leer-csv" class="enlace">Importar CSV</button></div>
+    <input type="file" accept=".csv,.txt,text/csv,text/plain" id="archivo-plan" hidden>
+    <textarea id="pares" rows="5" spellcheck="false" aria-describedby="formato-pares"></textarea>
+    <p class="ayuda" id="formato-pares"></p>
+  </section>
+  <section id="editor-onda" hidden>
+    <label>Centro<input id="centro-onda" type="number" step="any"></label>
+    <label>Amplitud<input id="amplitud-onda" type="number" min="0" step="any"></label>
+    <label>Ciclos<input id="ciclos-onda" type="number" min="1" max="4" step="1"></label>
+  </section>
+  <p id="aviso-plan" role="status"></p>
+  <div class="titulo"><button id="ejemplo-plan" type="button" class="enlace">Cargar ejemplo</button>
+    <button type="button" id="guardar-plan" class="primario">Usar trayectoria</button></div>
+</dialog>
+<dialog id="flujo" aria-labelledby="titulo-flujo">
+  <form method="dialog"><button aria-label="Cerrar flujo de control" class="cerrar">×</button></form>
+  <h2 id="titulo-flujo">¿Para qué sirve ROS 2?</h2>
+  <p id="descripcion-flujo"></p>
+  <section id="reloj-flujo">
+    <label for="paso-flujo">Tiempo simulado</label><output id="instante-flujo" for="paso-flujo"></output>
+    <input type="range" id="paso-flujo" min="0" step="1" aria-label="Recorrer el ensayo paso a paso">
+    <button type="button" id="relevo-flujo" class="enlace">Ir al relevo</button>
+  </section>
+  <div id="ciclo" aria-label="Flujo del lazo de seguimiento"></div>
+  <p id="retorno-flujo"></p>
+  <p id="datos-flujo"></p>
+  <section id="decision-ia" hidden>
+    <h3>Decisión del agente</h3>
+    <p id="explicacion-ia"></p>
+    <table><thead><tr><th>Ley</th><th>Voto</th><th id="unidad-ia">RMS</th><th>Par RMS (N·m)</th><th>Saturación (%)</th></tr></thead>
+    <tbody id="tabla-ia"></tbody></table>
+    <p class="ayuda" id="nota-ia"></p>
+  </section>
+  <details id="topicos"><summary>Mensajes y ejecución local</summary>
+    <div id="lista-topicos"></div>
+    <p>Desde la raíz de MLOP, inicia el contenedor y abre el banco en el puerto 8082.</p>
+    <code>docker compose --profile ros2 up banco-ros2</code>
+    <section id="ejecutar-ros" hidden>
+      <div class="titulo"><label for="comando-ros">Repetir el último ensayo en Docker</label>
+        <button type="button" class="enlace" id="copiar-ros">Copiar comando</button></div>
+      <textarea id="comando-ros" rows="4" readonly spellcheck="false"></textarea>
+      <p class="ayuda">Ejecuta el comando desde MLOP. Se conserva la configuración de la URL. La serie fijada se guarda en el JSON.</p>
+    </section>
+    <p>Para entrenar el agente con tus recorridos, exporta el ensayo en JSON. La <a href="https://github.com/Nicolas-Ayala-Collazos/MLOP/blob/main/docs/trayectorias-ros2.md" target="_blank" rel="noopener">guía de trayectorias</a> incluye los pasos, los mensajes y ejemplos para las cuatro plantas.</p>
+  </details>
 </dialog>
 <dialog id="modelo-observador" aria-labelledby="modelo-titulo">
   <form method="dialog"><button aria-label="Cerrar" class="cerrar">×</button></form>
@@ -184,6 +267,7 @@
   <h2>Exportar ensayo</h2>
   <p id="descripcion-exportar"></p>
   <button id="csv">CSV · series de ambos controladores</button>
+  <button id="csv-puntos" hidden>CSV · puntos de la trayectoria para ROS 2</button>
   <button id="json">JSON · parámetros, señales y eventos</button>
   <button id="imagen">PNG · vista actual</button>
 </dialog>

@@ -28,6 +28,8 @@ const Mecanismos = (() => {
 
   function construir(r, fila, factor=1) {
     const caras=[], juntas=[], nodos=[], guias=[], p=r.parametros;
+    const eje=r.planta==="bola"?"mm":"deg";
+    const objetivo=r.trayectoria?fila[r.base.columnas.indexOf("consigna_"+eje)]:(p.objetivo??0);
     let centro, radio, accion, punta, gravedad, fuerza, signo=1;
     function cara(vertices,color) {
       const [a,b,c]=vertices;
@@ -124,7 +126,7 @@ const Mecanismos = (() => {
         barra(av(punta,normal,-tam*.55),av(punta,normal,tam*.55),.044,tam,laton);
       }
       gravedad=punto((p.masa/2+p.carga)/(p.masa+p.carga));
-      const a=p.objetivo*PI/180;
+      const a=objetivo*PI/180;
       guias.push([accion,av(accion,[cos(a),0,sin(a)],L)]);
       fuerza=[p.fuerza_x,0,p.fuerza_z];
     } else if(r.planta==="bola") {
@@ -145,7 +147,7 @@ const Mecanismos = (() => {
       const tangent=norma(resta(viga(Math.min(1,sx+.001)),viga(Math.max(0,sx-.001))));
       punta=av(viga(sx),cruz(tangent,Y),.031);
       fuerza=por(tangent,p.fuerza); gravedad=punta;
-      const target=viga(.5+p.objetivo/(1000*L));
+      const target=viga(.5+objetivo/(1000*L));
       guias.push([target,av(target,Z,.068)]);
       let prev;
       for(let i=0;i<=20;i++) {
@@ -172,7 +174,7 @@ const Mecanismos = (() => {
       }
       punta=inicio; fuerza=[p.fuerza,0,0];
       cilindro(punta,.018,.052,laton);
-      guias.push([accion,av(accion,Z,.61)]);
+      guias.push([accion,av(accion,[objetivo*PI/180,0,1],.61)]);
     } else {
       const a=fila[1], l=p.lado, giro=-fila[4]-a;
       const u=[cos(a+PI/4),0,-sin(a+PI/4)], v=cruz(u,Y);
@@ -198,7 +200,8 @@ const Mecanismos = (() => {
         barra(vert(-1,j,0),vert(1,j,0),l*.047,l*.075,grafito);
         cilindro(av(o,Y,j*.54*l),l*.055,l*.025,negro,Y,6);
       }
-      guias.push([[0,0,0],[0,0,1.5*l]]);
+      const referencia=objetivo*PI/180;
+      guias.push([[0,0,0],por([sin(referencia),0,cos(referencia)],1.5*l)]);
     }
     return {caras,centro,radio,juntas,nodos,guias,accion,gravedad,punta,fuerza,signo};
   }
@@ -284,7 +287,7 @@ const Mecanismos = (() => {
     plano.fillStyle=sombra;plano.fillRect(-rad,-rad,2*rad,2*rad);plano.restore();
     if(cam.guias) {
       plano.setLineDash([5,4]);
-      for(const [a,b] of s.guias)linea(plano,proyectar(a),proyectar(b),"#e6f5ffa3",1.5);
+      for(const [a,b] of s.guias)linea(plano,proyectar(a),proyectar(b),r.trayectoria?"#53e9c8":"#e6f5ffa3",1.5);
       plano.setLineDash([]);
     }
     raster(piezas.getContext("2d"),w,h,s,proyectar,hacia);
@@ -302,6 +305,12 @@ const Mecanismos = (() => {
       for(const lado of [-1,1])linea(ctx,b,[b[0]-v[0]*7+lado*3*v[1],b[1]-v[1]*7-lado*3*v[0]],color,grosor);
     }
     if(cam.guias) {
+      if(r.trayectoria){
+        const [x,y]=proyectar(s.guias[0][1]);
+        ctx.beginPath();ctx.arc(x,y,6,0,PI*2);
+        ctx.strokeStyle="#53e9c8";ctx.lineWidth=2;ctx.stroke();
+        texto(x+10,y+19,"Consigna","#7cf0d2");
+      }
       for(const [q,nombre] of s.juntas) {
         const [x,y]=proyectar(q), d=nombre==="J1"?-1:1;
         const ancho=r.planta==="cubo"?Math.min(w,h)*.38:38;
