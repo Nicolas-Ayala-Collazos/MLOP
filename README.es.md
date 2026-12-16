@@ -2,6 +2,8 @@
 
 [Read in English](README.md)
 
+Prueba la [barra flexible rotacional](docs/barra-flexible-rotacional.md) para comparar el PD de base con la realimentación modal y exportar las curvas de posición, flexión y par.
+
 **[Abrir el simulador 3D sin instalar nada](https://nicolas-ayala-collazos.github.io/MLOP/)** · [Lazos de control](https://nicolas-ayala-collazos.github.io/MLOP/lazos.html) · [Manual](https://nicolas-ayala-collazos.github.io/MLOP/manual.html) · [224 ensayos](https://nicolas-ayala-collazos.github.io/MLOP/ensayos.html)
 
 Elige el brazo, la bola sobre viga, el péndulo doble o el cubo inercial. Ajusta una carga o una ganancia y pulsa **Simular ensayo**. Se abre un ejemplo inicial y los nuevos cálculos se ejecutan en tu navegador. Puedes compartir la dirección del ensayo o exportar sus datos. La web simula el relevo entre agentes. Para intercambiar mensajes por DDS sigue la [guía de ROS 2](docs/banco-ros2.md).

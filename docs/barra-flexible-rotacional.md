@@ -1,0 +1,34 @@
+# Barra flexible rotacional: seguimiento de la punta
+
+El actuador gira la base. La barra se flexiona con la aceleración y la punta no coincide necesariamente con la posición que indica el encoder de base. Este ensayo compara un PD que solo realimenta la base con un controlador que también realimenta la flexión y su velocidad (estados simulados).
+
+## Reproducir
+
+Desde la raíz, instala las dependencias de `requirements.txt` y ejecuta:
+
+```sh
+python -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --csv barra.csv --svg barra.svg
+python -m unittest discover -s tests -p test_barra_rotacional.py
+```
+
+Abre `barra.svg` en el navegador para comparar consigna, ángulo de punta, flexión y par. El CSV incluye posición de la punta en X/Y. La consola entrega matrices, polos y métricas en JSON. Ensaya también con `--ei 0.3`, `--carga 0.08` o `--limite 0.05`. Al cambiar la planta la demo recalcula las ganancias modales: no es una prueba de robustez con un único controlador fijo.
+
+## Planta y lazo
+
+Es una viga Euler–Bernoulli en voladizo de 0,60 m que gira en un plano horizontal. Se reutiliza la malla de [FEM del repositorio](plantas-fem.md) y se retiene su primer modo con desplazamiento unitario en la punta. La masa de carga se proyecta sobre esa forma modal, sin recalcularla. Las coordenadas son `[θ, q]`, ángulo de base en radianes y flexión tangencial de punta en metros. El acoplamiento de inercia M₁₂ es la integral de la masa lineal por el radio y la forma modal, más la contribución puntual de la carga. De ahí que acelerar la base excite la flexión.
+
+```text
+M [θ̈, q̈]ᵀ + D [θ̇, q̇]ᵀ + K [θ, q]ᵀ = [τ, 0]ᵀ
+punta_xy = Rot(θ) · [L, q]ᵀ
+```
+
+La consigna quíntica lleva la barra de 0° a 45° con arranque y frenado suaves. Ambos controladores reciben la misma referencia, compensación nominal de inercia y fricción de base, y límite de par. El controlador modal usa los cuatro estados y asigna dos polos de giro y un par para amortiguar la flexión. Es realimentación de estados, **no ADRC ni LESO**. Para probar un observador después, habría que especificar qué señales se medirán (por ejemplo, encoder y sensor de deformación) y comparar observabilidad, ruido y rendimiento.
+
+| Control | Error RMS de punta durante el giro | Pico de flexión en el primer segundo tras el giro |
+| --- | ---: | ---: |
+| PD de base | 16,23 mm | 7,10 mm |
+| Realimentación modal | 9,40 mm | 6,54 mm |
+
+Estos valores son del ensayo nominal, sin saturación, y el error RMS se mide como distancia a la punta deseada, no como error del encoder. Modelo reducido para pequeñas deflexiones y giro moderado: no incluye rigidez centrífuga, modos superiores, holgura ni gravedad en el plano. El JSON advierte si la flexión supera el 5 % de la longitud, un umbral didáctico y no un límite de seguridad. No es una validación física, 3D ni ROS 2/DDS.
+
+Lectura de referencia: [Control of a Flexible-Link Manipulator, Concordia University](https://spectrum.library.concordia.ca/id/eprint/2859/).
