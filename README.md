@@ -6,6 +6,8 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
 ![Rust](https://img.shields.io/badge/rust-2024-B7410E)
 
+Try the [rotating flexible bar](docs/barra-flexible-rotacional.md) to compare base PD with modal feedback and export tip-position, flex and torque plots.
+
 [Leer en español](README.es.md)
 
 > **Start here:** [Watch the arm with Docker](docs/en/docker-arm.md) · [ROS 2 Jazzy demo: Python ↔ Rust](docs/en/ros2-rust-handover.md) · [Handover diagram](docs/flujo-mision.md) · [Help test it](#help-test-mlop) · [Cite](#cite-mlop)

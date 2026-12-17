@@ -60,3 +60,21 @@ crece aunque el par alcance para sostener el ángulo exacto. El negativo
 ni una predicción del movimiento grande cuando satura. Si el par de equilibrio
 excede el límite, la matriz corresponde a la planta ideal, no a un punto
 que el actuador limitado pueda sostener.
+
+## Verificar la barra flexible rotacional (solo Python)
+
+Sigue la [guía de la barra](../../../docs/barra-flexible-rotacional.md). Ejecuta
+`python -m lab_adrc.barra_rotacional --csv barra.csv --svg barra.svg` y
+`python -m unittest discover -s tests -p test_barra_rotacional.py`. Compara
+el error de punta durante el giro con el del encoder, la flexión después de
+frenar y el par aplicado. Conserva la misma planta y consigna para ambos
+controles. Repite con `--limite 0.05` para comprobar que el par no supera el
+límite. No atribuyas la realimentación modal a un LESO, DDS o hardware.
+
+Para regenerar la figura que aparece en la guía, ejecuta desde la raíz:
+
+```sh
+python -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --csv barra.csv --svg docs/assets/barra-flexible-45.svg > barra.json
+```
+
+Verifica que el RMS de cada control en el JSON coincida con el RMS de `error_punta_mm` del CSV para `t_s <= 1.5`. Si cambias la consigna, actualiza también el pie de figura y la ventana de comparación.
