@@ -2,6 +2,12 @@
 
 El actuador gira la base. La barra se flexiona con la aceleración y la punta no coincide necesariamente con la posición que indica el encoder de base. Este ensayo compara un PD que solo realimenta la base con un controlador que también realimenta la flexión y su velocidad (estados simulados).
 
+## Ver el ensayo nominal sin instalar nada
+
+![Curvas de ángulo de punta, flexión tangencial y par aplicado en un giro de 45° en 1,5 s; PD en naranja y control modal en azul.](assets/barra-flexible-45.svg)
+
+En la primera curva, compara el ángulo de la punta con la referencia gris. En la segunda, mira qué pasa después de la línea vertical: la base terminó el giro a los 1,5 s, pero la punta todavía puede vibrar. La tercera curva muestra el par aplicado. El error RMS de la tabla mide distancia cartesiana de la punta durante el giro, no distancia vertical entre las curvas de ángulo.
+
 ## Reproducir
 
 Desde la raíz, instala las dependencias de `requirements.txt` y ejecuta:
