@@ -4,12 +4,14 @@ on:
     paths:
       - "examples/ros2/relevo_*.py"
       - "examples/ros2/rust_relevo/**"
+      - "ros2_ws/src/mlop_brazo/mlop_brazo/relevo_core.py"
       - ".github/workflows/ros2-demo.yml"
   push:
     branches: [main]
     paths:
       - "examples/ros2/relevo_*.py"
       - "examples/ros2/rust_relevo/**"
+      - "ros2_ws/src/mlop_brazo/mlop_brazo/relevo_core.py"
       - ".github/workflows/ros2-demo.yml"
   workflow_dispatch:
 
