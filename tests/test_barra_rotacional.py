@@ -1,4 +1,5 @@
 import csv
+import math
 import json
 import subprocess
 import sys
@@ -59,9 +60,34 @@ class BarraRotacionalTest(unittest.TestCase):
         r = subprocess.run([sys.executable, "-m", "lab_adrc.barra_rotacional",
                             "--csv", str(csv_path), "--svg", str(svg_path)],
                            capture_output=True, text=True, check=True)
-        assert json.loads(r.stdout)["planta"] == "barra_flexible_rotacional_horizontal"
+        informe = json.loads(r.stdout)
+        self.assertEqual(informe["planta"], "barra_flexible_rotacional_horizontal")
         assert ET.parse(svg_path).getroot().tag.endswith("}svg")
         with csv_path.open(encoding="utf-8", newline="") as f:
             filas = list(csv.DictReader(f))
         assert {x["control"] for x in filas} == {"PD_base", "realimentacion_modal"}
         assert filas[0]["punta_x_m"] == "0.6"
+
+        # Audit the public export independently of ensayo() and error_punta_mm.
+        self.assertEqual(set(informe["controles"]), {f["control"] for f in filas})
+        for nombre, metricas in informe["controles"].items():
+            with self.subTest(control=nombre):
+                muestras = [f for f in filas if f["control"] == nombre]
+                durante = [f for f in muestras if 0.0 <= float(f["t_s"]) <= 1.5]
+                despues = [f for f in muestras if 1.5 < float(f["t_s"]) <= 2.5]
+                self.assertEqual(len(durante), 751)
+                self.assertEqual(len(despues), 500)
+                self.assertEqual(float(durante[-1]["t_s"]), 1.5)
+                errores_mm = []
+                for f in durante:
+                    referencia_rad = math.radians(float(f["referencia_deg"]))
+                    dx = float(f["punta_x_m"]) - 0.60 * math.cos(referencia_rad)
+                    dy = float(f["punta_y_m"]) - 0.60 * math.sin(referencia_rad)
+                    error = 1000 * math.hypot(dx, dy)
+                    self.assertAlmostEqual(error, float(f["error_punta_mm"]), delta=1e-8)
+                    errores_mm.append(error)
+                rms = math.sqrt(math.fsum(e**2 for e in errores_mm) / len(errores_mm))
+                pico = max(abs(float(f["flexion_mm"])) for f in despues)
+                self.assertAlmostEqual(rms, metricas["rms_error_punta_en_giro_mm"], delta=1e-8)
+                self.assertAlmostEqual(pico, metricas["pico_flexion_despues_mm"], delta=1e-8)
+
