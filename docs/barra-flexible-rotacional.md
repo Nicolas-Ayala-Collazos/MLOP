@@ -17,7 +17,35 @@ python -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --csv barra.cs
 python -m unittest discover -s tests -p test_barra_rotacional.py
 ```
 
-Abre `barra.svg` en el navegador para comparar consigna, ángulo de punta, flexión y par. El CSV incluye posición de la punta en X/Y. La consola entrega matrices, polos y métricas en JSON. Ensaya también con `--ei 0.3`, `--carga 0.08` o `--limite 0.05`. Al cambiar la planta la demo recalcula las ganancias modales: no es una prueba de robustez con un único controlador fijo.
+Abre `barra.svg` en el navegador para comparar consigna, ángulo de punta, flexión y par. El CSV incluye posición de la punta en X/Y. La consola entrega matrices, polos y métricas en JSON. Ensaya también con `--ei 0.3`, `--carga 0.08` o `--limite 0.05`. Por defecto, un cambio de planta resintoniza los controles. Para variar solo la masa de punta sin resintonizar, usa la prueba siguiente.
+
+## Prueba con una carga que el controlador no conoce
+
+`--carga` cambia la masa real de punta en el simulador. `--carga-nominal`
+fija la masa que se usa para calcular las ganancias y la compensación
+anticipada de ambos controles. Si se omite, ambos se resintonizan para la
+masa real. No cambia el límite de par.
+
+```sh
+python -m lab_adrc.barra_rotacional --carga 0.04 > nominal.json
+python -m lab_adrc.barra_rotacional --carga 0.08 --carga-nominal 0.04 --csv carga.csv --svg carga.svg > carga-fija.json
+python -m lab_adrc.barra_rotacional --carga 0.08 > carga-resintonizada.json
+```
+
+Los tres ensayos usan 45°, 1,50 s y 0,75 N·m. El JSON registra
+`masa_punta_kg` y `masa_nominal_control_kg`.
+
+| Masa simulada / masa usada por el control | RMS de punta, PD | RMS de punta, modal |
+| --- | ---: | ---: |
+| 40 g / 40 g (nominal) | 16,23 mm | 9,40 mm |
+| 80 g / 40 g (sin resintonizar) | 30,02 mm | 20,04 mm |
+| 80 g / 80 g (resintonizado) | 26,06 mm | 10,43 mm |
+
+No hubo saturación en las muestras reportadas. Con 80 g, **ambos controles**
+en ambos escenarios cruzan el umbral didáctico de pequeña flexión de 30 mm
+en algún punto del ensayo. Interpreta esos resultados como una prueba de
+sensibilidad del modelo, no como una predicción física ni una garantía de
+robustez. El control modal sigue recibiendo los estados simulados.
 
 ## Planta y lazo
 

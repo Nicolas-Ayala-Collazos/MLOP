@@ -2,7 +2,7 @@
 import argparse
 import csv
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import atan2, cos, degrees, hypot, isfinite, radians, sin, sqrt
 from pathlib import Path
 
@@ -71,7 +71,8 @@ def referencia(t, objetivo, duracion):
             objetivo*60.*s*(1.-s)*(1.-2.*s)/duracion**2)
 
 
-def ensayo(p=Barra(), objetivo_deg=45., giro_s=1.5, reposo_s=2., paso_s=.002):
+def ensayo(p=Barra(), objetivo_deg=45., giro_s=1.5, reposo_s=2., paso_s=.002,
+           *, carga_nominal_kg=None):
     valores = (objetivo_deg, giro_s, reposo_s, paso_s)
     if (not all(map(isfinite, valores)) or not 0 < abs(objetivo_deg) <= 90
             or min(giro_s, reposo_s, paso_s) <= 0
@@ -83,8 +84,12 @@ def ensayo(p=Barra(), objetivo_deg=45., giro_s=1.5, reposo_s=2., paso_s=.002):
     if paso_s*max(wn, 4.) > .15:
         raise ValueError("Reduce el paso para resolver el modo flexible.")
     # Regla de sintonía de la demo: dos polos de giro y un par flexible amortiguado.
-    ganancia = realimentacion(A, B, [-4., -5., wn*(-.30+.80j), wn*(-.30-.80j)])
-    configuraciones = {"PD_base": np.array([j*20., 0., j*9., 0.]),
+    nominal = p if carga_nominal_kg is None else replace(p, masa_punta_kg=carga_nominal_kg)
+    Mn, Dn, Kn, An, Bn = (M, D, K, A, B) if nominal == p else planta(nominal)
+    jn = Mn[0, 0]
+    wn_nominal = sqrt(Kn[1, 1]/(Mn[1, 1]-Mn[0, 1]**2/jn))
+    ganancia = realimentacion(An, Bn, [-4., -5., wn_nominal*(-.30+.80j), wn_nominal*(-.30-.80j)])
+    configuraciones = {"PD_base": np.array([jn*20., 0., jn*9., 0.]),
                        "realimentacion_modal": ganancia}
     objetivo = radians(objetivo_deg)
     n = round((giro_s+reposo_s)/paso_s)
@@ -97,7 +102,7 @@ def ensayo(p=Barra(), objetivo_deg=45., giro_s=1.5, reposo_s=2., paso_s=.002):
 
         def mando(t, estado):
             ang, vel, acel = referencia(t, objetivo, giro_s)
-            pedido = j*acel + D[0, 0]*vel - g @ (estado-np.array([ang, 0., vel, 0.]))
+            pedido = jn*acel + Dn[0, 0]*vel - g @ (estado-np.array([ang, 0., vel, 0.]))
             return float(np.clip(pedido, -p.limite_nm, p.limite_nm)), float(pedido)
 
         def dyn(t, estado):
@@ -137,6 +142,7 @@ def ensayo(p=Barra(), objetivo_deg=45., giro_s=1.5, reposo_s=2., paso_s=.002):
             ganancias=g.tolist(), muestras=filas)
     return dict(version_esquema=1, planta="barra_flexible_rotacional_horizontal",
                 dt_s=dt, objetivo_deg=objetivo_deg, giro_s=giro_s, reposo_s=reposo_s,
+                masa_punta_kg=p.masa_punta_kg, masa_nominal_control_kg=nominal.masa_punta_kg,
                 frecuencia_flexible_libre_hz=wn/(2*np.pi),
                 M=M.tolist(), D=D.tolist(), K=K.tolist(), controles=salida)
 
@@ -190,13 +196,15 @@ def main():
     cli.add_argument("--tiempo-giro", type=float, default=1.5, help="Tiempo del giro en segundos")
     cli.add_argument("--ei", type=float, default=.42, help="Rigidez a flexión EI en N·m²")
     cli.add_argument("--carga", type=float, default=.04, help="Masa en la punta, kg")
+    cli.add_argument("--carga-nominal", type=float,
+                     help="Masa de punta fija para sintonía y compensación, kg (por defecto: --carga)")
     cli.add_argument("--limite", type=float, default=.75, help="Límite de par, N·m")
     cli.add_argument("--csv", type=Path, help="Ruta de salida de la telemetría")
     cli.add_argument("--svg", type=Path, help="Ruta de salida de la gráfica")
     a = cli.parse_args()
     try:
         datos = ensayo(Barra(ei_nm2=a.ei, masa_punta_kg=a.carga, limite_nm=a.limite),
-                       objetivo_deg=a.angulo, giro_s=a.tiempo_giro)
+                       objetivo_deg=a.angulo, giro_s=a.tiempo_giro, carga_nominal_kg=a.carga_nominal)
     except ValueError as e:
         cli.error(str(e))
     if a.svg:

@@ -91,3 +91,21 @@ class BarraRotacionalTest(unittest.TestCase):
                 self.assertAlmostEqual(rms, metricas["rms_error_punta_en_giro_mm"], delta=1e-8)
                 self.assertAlmostEqual(pico, metricas["pico_flexion_despues_mm"], delta=1e-8)
 
+    def test_cli_carga_desconocida_conserva_sintonia_nominal(self):
+        def ejecutar(*args):
+            r = subprocess.run([sys.executable, "-m", "lab_adrc.barra_rotacional", *args],
+                               capture_output=True, text=True, check=True)
+            return json.loads(r.stdout)
+
+        nominal = ejecutar("--carga", "0.04")
+        fija = ejecutar("--carga", "0.08", "--carga-nominal", "0.04")
+        adaptada = ejecutar("--carga", "0.08")
+        self.assertEqual((fija["masa_punta_kg"], fija["masa_nominal_control_kg"]), (0.08, 0.04))
+        self.assertEqual(adaptada["masa_nominal_control_kg"], 0.08)
+        np.testing.assert_allclose(fija["M"], adaptada["M"])
+        self.assertGreater(fija["M"][0][0], nominal["M"][0][0])
+        for nombre, control in fija["controles"].items():
+            with self.subTest(control=nombre):
+                np.testing.assert_allclose(control["ganancias"], nominal["controles"][nombre]["ganancias"])
+                self.assertFalse(np.allclose(control["ganancias"], adaptada["controles"][nombre]["ganancias"]))
+                self.assertLessEqual(control["pico_torque_nm"], 0.75)
