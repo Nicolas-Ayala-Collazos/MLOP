@@ -38,7 +38,7 @@ Los tres ensayos usan 45°, 1,50 s y 0,75 N·m. El JSON registra
 | Masa simulada / masa usada por el control | RMS de punta, PD | RMS de punta, modal |
 | --- | ---: | ---: |
 | 40 g / 40 g (nominal) | 16,23 mm | 9,40 mm |
-| 80 g / 40 g (sin resintonizar) | 30,02 mm | 20,04 mm |
+| 80 g / 40 g (sin resintonizar) | 30,01 mm | 20,04 mm |
 | 80 g / 80 g (resintonizado) | 26,06 mm | 10,43 mm |
 
 No hubo saturación en las muestras reportadas. Con 80 g, **ambos controles**
@@ -46,6 +46,33 @@ en ambos escenarios cruzan el umbral didáctico de pequeña flexión de 30 mm
 en algún punto del ensayo. Interpreta esos resultados como una prueba de
 sensibilidad del modelo, no como una predicción física ni una garantía de
 robustez. El control modal sigue recibiendo los estados simulados.
+
+## Cambiar la duración del giro sin cambiar la sintonía
+
+Para estudiar la carga desconocida sin resintonizar, genera un resumen CSV:
+
+```sh
+python -m lab_adrc.barrido_barra_rotacional > barrido.csv
+```
+
+El único cambio entre filas de cada control es la duración del giro: 45°,
+80 g reales / 40 g nominales, 0,75 N·m, paso de 2 ms y 2 s de reposo.
+Puedes elegir otras duraciones con `--tiempos 1.5 2.0 2.5`. El RMS usa
+las muestras desde t=0 hasta el fin del giro inclusive; el pico de flexión
+es el máximo absoluto de todo el ensayo, incluyendo el reposo.
+
+| Giro | RMS punta PD / modal | Pico flexión PD / modal | Umbral 30 mm superado (PD / modal) |
+| --- | ---: | ---: | --- |
+| 1,50 s | 30,01 / 20,04 mm | 35,54 / 31,04 mm | sí / sí |
+| 1,75 s | 22,81 / 15,86 mm | 24,47 / 22,41 mm | no / no |
+| 2,00 s | 17,70 / 12,82 mm | 18,35 / 16,83 mm | no / no |
+
+No se observó saturación en las muestras de estos seis casos. Entre las tres
+alternativas simuladas, una duración de 1,75 s evita el aviso didáctico del 5 %
+de la longitud en ambos controles; no demuestra un tiempo mínimo ni un límite
+físico seguro. Pasar de 1,50 a 2,00 s reduce el RMS modal de 20,04 a 12,82 mm,
+a cambio de 0,50 s adicionales. El modelo reducido, sus ganancias fijas y su
+realimentación de estados simulados siguen siendo los mismos.
 
 ## Planta y lazo
 

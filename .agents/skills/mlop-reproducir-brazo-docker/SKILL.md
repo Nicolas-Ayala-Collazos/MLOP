@@ -78,3 +78,11 @@ python -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --csv barra.cs
 ```
 
 Verifica que el RMS de cada control en el JSON coincida con el RMS de `error_punta_mm` del CSV para `t_s <= 1.5`. Si cambias la consigna, actualiza también el pie de figura y la ventana de comparación.
+
+Para comparar tiempos con carga desconocida, ejecuta
+`python -m lab_adrc.barrido_barra_rotacional > barrido.csv`. Valida los seis
+casos con `python -m unittest discover -s tests -p test_barra_rotacional.py`.
+Mantén 80 g simulados y 40 g nominales, 45° y el límite de 0,75 N·m. El RMS
+es durante el giro (751/876/1001 muestras para 1,50/1,75/2,00 s); el pico
+absoluto incluye el reposo. La bandera de 30 mm es diagnóstica, no un criterio
+de seguridad ni un tiempo mínimo demostrado.

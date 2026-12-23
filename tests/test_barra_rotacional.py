@@ -109,3 +109,37 @@ class BarraRotacionalTest(unittest.TestCase):
                 np.testing.assert_allclose(control["ganancias"], nominal["controles"][nombre]["ganancias"])
                 self.assertFalse(np.allclose(control["ganancias"], adaptada["controles"][nombre]["ganancias"]))
                 self.assertLessEqual(control["pico_torque_nm"], 0.75)
+
+    def test_cli_barrido_tiempos_con_carga_desconocida(self):
+        r = subprocess.run([sys.executable, "-m", "lab_adrc.barrido_barra_rotacional"],
+                           capture_output=True, text=True, check=True)
+        filas = list(csv.DictReader(r.stdout.splitlines()))
+        controles = ("PD_base", "realimentacion_modal")
+        self.assertEqual([(float(f["giro_s"]), f["control"]) for f in filas],
+                         [(t, c) for t in (1.5, 1.75, 2.0) for c in controles])
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = Path(tmp)/"traza.csv"
+            for tiempo, n in ((1.5, 751), (1.75, 876), (2.0, 1001)):
+                subprocess.run([sys.executable, "-m", "lab_adrc.barra_rotacional",
+                                "--carga", "0.08", "--carga-nominal", "0.04",
+                                "--tiempo-giro", str(tiempo), "--csv", str(csv_path)],
+                               capture_output=True, text=True, check=True)
+                with csv_path.open(encoding="utf-8", newline="") as f:
+                    traza = list(csv.DictReader(f))
+                for fila in (f for f in filas if float(f["giro_s"]) == tiempo):
+                    with self.subTest(tiempo=tiempo, control=fila["control"]):
+                        self.assertEqual(float(fila["masa_real_kg"]), .08)
+                        self.assertEqual(float(fila["masa_nominal_kg"]), .04)
+                        self.assertEqual(float(fila["limite_nm"]), .75)
+                        muestras = [m for m in traza if m["control"] == fila["control"]]
+                        durante = [m for m in muestras if float(m["t_s"]) <= tiempo]
+                        self.assertEqual(len(durante), n)
+                        self.assertEqual(int(fila["muestras_en_giro"]), n)
+                        rms = math.sqrt(math.fsum(float(m["error_punta_mm"])**2
+                                                  for m in durante)/n)
+                        pico = max(abs(float(m["flexion_mm"])) for m in muestras)
+                        self.assertAlmostEqual(float(fila["rms_punta_en_giro_mm"]), rms)
+                        self.assertAlmostEqual(float(fila["pico_flexion_total_mm"]), pico)
+                        self.assertEqual(fila["fuera_flexion_pequena"], str(pico > 30.0))
+                        self.assertEqual(fila["fuera_flexion_pequena"], str(tiempo == 1.5))
+                        self.assertEqual(float(fila["saturacion_pct"]), 0.)
