@@ -143,3 +143,34 @@ class BarraRotacionalTest(unittest.TestCase):
                         self.assertEqual(fila["fuera_flexion_pequena"], str(pico > 30.0))
                         self.assertEqual(fila["fuera_flexion_pequena"], str(tiempo == 1.5))
                         self.assertEqual(float(fila["saturacion_pct"]), 0.)
+
+
+    def test_svg_barrido_coincide_con_csv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svg_path = Path(tmp)/"barrido.svg"
+            r = subprocess.run([sys.executable, "-m", "lab_adrc.barrido_barra_rotacional",
+                                "--svg", str(svg_path), "--tiempos", "2", "1.5", "1.75"],
+                               capture_output=True, text=True, check=True)
+            filas = list(csv.DictReader(r.stdout.splitlines()))
+            root = ET.parse(svg_path).getroot()
+            puntos = [p for p in root.iter() if p.get("data-metrica")]
+            self.assertEqual(len(puntos), 2*len(filas))
+            esperados = {(f["control"], float(f["giro_s"]), campo): float(f[campo])
+                         for f in filas for campo in ("rms_punta_en_giro_mm", "pico_flexion_total_mm")}
+            observados = {}
+            for punto in puntos:
+                clave = (punto.get("data-control"), float(punto.get("data-giro-s")),
+                         punto.get("data-metrica"))
+                observados[clave] = float(punto.get("data-valor-mm"))
+            self.assertEqual(observados, esperados)
+            # The numerical x axis must remain ordered even when arguments don't.
+            for campo in ("rms_punta_en_giro_mm", "pico_flexion_total_mm"):
+                serie = [p for p in puntos if p.get("data-control") == "PD_base"
+                         and p.get("data-metrica") == campo]
+                self.assertEqual([float(p.get("data-giro-s")) for p in serie], [1.5, 1.75, 2.])
+                self.assertEqual([float(p.get("cx")) for p in serie],
+                                 sorted(float(p.get("cx")) for p in serie))
+                self.assertGreater(float(serie[-1].get("cy")), float(serie[0].get("cy")))
+            textos = " ".join(root.itertext())
+            self.assertIn("Aviso didáctico: 30 mm", textos)
+            self.assertIn("no es un límite de seguridad", textos)

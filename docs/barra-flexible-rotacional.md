@@ -52,8 +52,13 @@ robustez. El control modal sigue recibiendo los estados simulados.
 Para estudiar la carga desconocida sin resintonizar, genera un resumen CSV:
 
 ```sh
-python -m lab_adrc.barrido_barra_rotacional > barrido.csv
+python -m lab_adrc.barrido_barra_rotacional --svg barrido.svg > barrido.csv
 ```
+
+Abre la gráfica SVG junto con el CSV. Ambos salen de las mismas seis filas;
+el panel A mide RMS de punta y el B mide el pico absoluto de flexión.
+
+![RMS y pico de flexión frente a duración, PD naranja y realimentación modal azul, con aviso didáctico a 30 mm en el segundo panel.](assets/barrido-barra-rotacional.svg)
 
 El único cambio entre filas de cada control es la duración del giro: 45°,
 80 g reales / 40 g nominales, 0,75 N·m, paso de 2 ms y 2 s de reposo.
@@ -73,6 +78,11 @@ de la longitud en ambos controles; no demuestra un tiempo mínimo ni un límite
 físico seguro. Pasar de 1,50 a 2,00 s reduce el RMS modal de 20,04 a 12,82 mm,
 a cambio de 0,50 s adicionales. El modelo reducido, sus ganancias fijas y su
 realimentación de estados simulados siguen siendo los mismos.
+
+La figura incluida se regenera con
+`python -m lab_adrc.barrido_barra_rotacional --svg docs/assets/barrido-barra-rotacional.svg > barrido.csv`.
+En GitHub Actions, el artefacto `barra-flexible-45` del job Ubuntu conserva
+`barrido.csv` y `barrido.svg` junto al ensayo nominal por siete días.
 
 ## Planta y lazo
 
