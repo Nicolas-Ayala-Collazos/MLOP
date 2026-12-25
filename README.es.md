@@ -155,3 +155,7 @@ Compara PD y ADRC en un brazo rígido simulado. Ajusta carga, gravedad, viscosid
 perturbación y parámetros de control; revisa las curvas y descarga el CSV.
 Desde la raíz: `docker compose --profile lab up --build lab-adrc` y abre
 `http://localhost:8081`. [Guía y experimentos](docs/lab-adrc.md).
+
+## Mantenimiento y asistencia de IA
+
+Nicolás Ayala Collazos mantiene MLOP y define su dirección técnica. Herramientas de IA, entre ellas OpenAI Codex, apoyan el diseño, la documentación y los ejemplos. El proyecto usa simulaciones reproducibles y pruebas automatizadas para comprobar los cambios.
