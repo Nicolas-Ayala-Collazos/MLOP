@@ -67,3 +67,41 @@ crece aunque el par alcance para sostener el ángulo exacto. El negativo
 ni una predicción del movimiento grande cuando satura. Si el par de equilibrio
 excede el límite, la matriz corresponde a la planta ideal, no a un punto
 que el actuador limitado pueda sostener.
+
+## Verificar la barra flexible rotacional (solo Python)
+
+Sigue la [guía de la barra](../../../docs/barra-flexible-rotacional.md). Ejecuta
+`python -m lab_adrc.barra_rotacional --csv barra.csv --svg barra.svg` y
+`python -m unittest discover -s tests -p test_barra_rotacional.py`. Compara
+el error de punta durante el giro con el del encoder, la flexión después de
+frenar y el par aplicado. Conserva la misma planta y consigna para ambos
+controles. Repite con `--limite 0.05` para comprobar que el par no supera el
+límite. No atribuyas la realimentación modal a un LESO, DDS o hardware.
+
+Para regenerar la figura que aparece en la guía, ejecuta desde la raíz:
+
+```sh
+python -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --csv barra.csv --svg docs/assets/barra-flexible-45.svg > barra.json
+```
+
+Verifica que el RMS de cada control en el JSON coincida con el RMS de `error_punta_mm` del CSV para `t_s <= 1.5`. Si cambias la consigna, actualiza también el pie de figura y la ventana de comparación.
+
+Para comparar tiempos con carga desconocida, ejecuta
+`python -m lab_adrc.barrido_barra_rotacional --svg barrido.svg > barrido.csv`. Valida los seis
+casos con `python -m unittest discover -s tests -p test_barra_rotacional.py`.
+Mantén 80 g simulados y 40 g nominales, 45° y el límite de 0,75 N·m. El RMS
+es durante el giro (751/876/1001 muestras para 1,50/1,75/2,00 s); el pico
+absoluto incluye el reposo. La bandera de 30 mm es diagnóstica, no un criterio
+de seguridad ni un tiempo mínimo demostrado.
+
+Compara los puntos de ambos paneles SVG con los valores del CSV. El aviso de
+30 mm solo se dibuja para el pico de flexión, no para el RMS. El artefacto
+Ubuntu `barra-flexible-45` incluye ambos archivos además del ensayo nominal.
+
+Antes de atribuir diferencias al control, repite el caso de carga desconocida
+con `--paso-ms 4`, `--paso-ms 2` y `--paso-ms 1`. Ejecuta
+`python -m unittest discover -s tests -p test_barra_rotacional.py -k paso_rk4`.
+Comprueba `dt_s` efectivo, matrices y ganancias invariantes y compara X/Y y
+flexión solo en instantes comunes, con 1 ms como referencia numérica.
+La tolerancia de 0,001 mm corresponde a ese ensayo sin saturación; no es
+exactitud experimental ni prueba de control digital a una frecuencia real.

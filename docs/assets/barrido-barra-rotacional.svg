@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-labelledby="titulo descripcion">
+<title id="titulo">Carga desconocida: duración del giro</title>
+<desc id="descripcion">Error RMS de punta durante el giro y pico absoluto de flexión durante giro más reposo. Puntos de simulación, no límites físicos.</desc>
+<rect width="800" height="600" fill="#fff"/>
+<g font-family="sans-serif" fill="#172033">
+<text x="36" y="32" font-size="22" font-weight="bold">Carga desconocida · duración del giro</text>
+<text x="36" y="56" font-size="13">80 g simulados / 40 g nominales · 45° · límite 0,75 N·m</text>
+<line x1="36" y1="79" x2="58" y2="79" stroke="#b45309" stroke-width="3"/>
+<circle cx="47" cy="79" r="4" fill="#b45309"/>
+<text x="65" y="84" font-size="13">PD de base</text>
+<line x1="251" y1="79" x2="273" y2="79" stroke="#0369a1" stroke-width="3"/>
+<circle cx="262" cy="79" r="4" fill="#0369a1"/>
+<text x="280" y="84" font-size="13">Control modal</text>
+<text x="36" y="110" font-size="15" font-weight="bold">A · RMS de punta durante el giro [mm]</text>
+<line x1="76" x2="724" y1="285.000" y2="285.000" stroke="#dbe2ea"/>
+<text x="66" y="289.000" text-anchor="end" font-size="12">0</text>
+<line x1="76" x2="724" y1="245.000" y2="245.000" stroke="#dbe2ea"/>
+<text x="66" y="249.000" text-anchor="end" font-size="12">8.75</text>
+<line x1="76" x2="724" y1="205.000" y2="205.000" stroke="#dbe2ea"/>
+<text x="66" y="209.000" text-anchor="end" font-size="12">17.5</text>
+<line x1="76" x2="724" y1="165.000" y2="165.000" stroke="#dbe2ea"/>
+<text x="66" y="169.000" text-anchor="end" font-size="12">26.25</text>
+<line x1="76" x2="724" y1="125.000" y2="125.000" stroke="#dbe2ea"/>
+<text x="66" y="129.000" text-anchor="end" font-size="12">35</text>
+<text x="120.690" y="304" text-anchor="middle" font-size="12">1.5</text>
+<text x="400.000" y="304" text-anchor="middle" font-size="12">1.75</text>
+<text x="679.310" y="304" text-anchor="middle" font-size="12">2</text>
+<text x="400" y="324" text-anchor="middle" font-size="12">Duración del giro [s]</text>
+<polyline points="120.690,147.790 400.000,180.745 679.310,204.070" fill="none" stroke="#b45309" stroke-width="2.5"/>
+<circle data-metrica="rms_punta_en_giro_mm" data-control="PD_base" data-giro-s="1.5" data-valor-mm="30.01478657377863" cx="120.690" cy="147.790" r="4.5" fill="#b45309"><title>PD de base, 1.5 s: 30.01 mm</title></circle>
+<circle data-metrica="rms_punta_en_giro_mm" data-control="PD_base" data-giro-s="1.75" data-valor-mm="22.805889827913763" cx="400.000" cy="180.745" r="4.5" fill="#b45309"><title>PD de base, 1.75 s: 22.81 mm</title></circle>
+<circle data-metrica="rms_punta_en_giro_mm" data-control="PD_base" data-giro-s="2" data-valor-mm="17.7035084323412" cx="679.310" cy="204.070" r="4.5" fill="#b45309"><title>PD de base, 2 s: 17.70 mm</title></circle>
+<polyline points="120.690,193.406 400.000,212.498 679.310,226.384" fill="none" stroke="#0369a1" stroke-width="2.5"/>
+<circle data-metrica="rms_punta_en_giro_mm" data-control="realimentacion_modal" data-giro-s="1.5" data-valor-mm="20.03624648896837" cx="120.690" cy="193.406" r="4.5" fill="#0369a1"><title>Control modal, 1.5 s: 20.04 mm</title></circle>
+<circle data-metrica="rms_punta_en_giro_mm" data-control="realimentacion_modal" data-giro-s="1.75" data-valor-mm="15.859791552460715" cx="400.000" cy="212.498" r="4.5" fill="#0369a1"><title>Control modal, 1.75 s: 15.86 mm</title></circle>
+<circle data-metrica="rms_punta_en_giro_mm" data-control="realimentacion_modal" data-giro-s="2" data-valor-mm="12.822341307168978" cx="679.310" cy="226.384" r="4.5" fill="#0369a1"><title>Control modal, 2 s: 12.82 mm</title></circle>
+<text x="36" y="350" font-size="15" font-weight="bold">B · Pico de flexión (giro + reposo) [mm]</text>
+<line x1="76" x2="724" y1="525.000" y2="525.000" stroke="#dbe2ea"/>
+<text x="66" y="529.000" text-anchor="end" font-size="12">0</text>
+<line x1="76" x2="724" y1="485.000" y2="485.000" stroke="#dbe2ea"/>
+<text x="66" y="489.000" text-anchor="end" font-size="12">10</text>
+<line x1="76" x2="724" y1="445.000" y2="445.000" stroke="#dbe2ea"/>
+<text x="66" y="449.000" text-anchor="end" font-size="12">20</text>
+<line x1="76" x2="724" y1="405.000" y2="405.000" stroke="#dbe2ea"/>
+<text x="66" y="409.000" text-anchor="end" font-size="12">30</text>
+<line x1="76" x2="724" y1="365.000" y2="365.000" stroke="#dbe2ea"/>
+<text x="66" y="369.000" text-anchor="end" font-size="12">40</text>
+<text x="120.690" y="544" text-anchor="middle" font-size="12">1.5</text>
+<text x="400.000" y="544" text-anchor="middle" font-size="12">1.75</text>
+<text x="679.310" y="544" text-anchor="middle" font-size="12">2</text>
+<text x="400" y="564" text-anchor="middle" font-size="12">Duración del giro [s]</text>
+<line x1="76" x2="724" y1="405.000" y2="405.000" stroke="#64748b" stroke-dasharray="6 5"/>
+<text x="724" y="400.000" text-anchor="end" font-size="11">Aviso didáctico: 30 mm</text>
+<polyline points="120.690,382.857 400.000,427.110 679.310,451.582" fill="none" stroke="#b45309" stroke-width="2.5"/>
+<circle data-metrica="pico_flexion_total_mm" data-control="PD_base" data-giro-s="1.5" data-valor-mm="35.535871460645446" cx="120.690" cy="382.857" r="4.5" fill="#b45309"><title>PD de base, 1.5 s: 35.54 mm</title></circle>
+<circle data-metrica="pico_flexion_total_mm" data-control="PD_base" data-giro-s="1.75" data-valor-mm="24.472381019943196" cx="400.000" cy="427.110" r="4.5" fill="#b45309"><title>PD de base, 1.75 s: 24.47 mm</title></circle>
+<circle data-metrica="pico_flexion_total_mm" data-control="PD_base" data-giro-s="2" data-valor-mm="18.354425996965702" cx="679.310" cy="451.582" r="4.5" fill="#b45309"><title>PD de base, 2 s: 18.35 mm</title></circle>
+<polyline points="120.690,400.849 400.000,435.342 679.310,457.692" fill="none" stroke="#0369a1" stroke-width="2.5"/>
+<circle data-metrica="pico_flexion_total_mm" data-control="realimentacion_modal" data-giro-s="1.5" data-valor-mm="31.037749725573992" cx="120.690" cy="400.849" r="4.5" fill="#0369a1"><title>Control modal, 1.5 s: 31.04 mm</title></circle>
+<circle data-metrica="pico_flexion_total_mm" data-control="realimentacion_modal" data-giro-s="1.75" data-valor-mm="22.414391782107547" cx="400.000" cy="435.342" r="4.5" fill="#0369a1"><title>Control modal, 1.75 s: 22.41 mm</title></circle>
+<circle data-metrica="pico_flexion_total_mm" data-control="realimentacion_modal" data-giro-s="2" data-valor-mm="16.826884731455753" cx="679.310" cy="457.692" r="4.5" fill="#0369a1"><title>Control modal, 2 s: 16.83 mm</title></circle>
+<text x="36" y="585" font-size="12">Simulación reducida; el aviso de 30 mm no es un límite de seguridad.</text>
+</g></svg>
