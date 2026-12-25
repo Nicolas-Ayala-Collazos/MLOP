@@ -6,6 +6,13 @@ description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy
 # Reproducir y verificar el brazo MLOP
 
 - Lee [arranque Docker](../../../docs/docker-brazo.md) para la experiencia de descarga y [manual técnico](../../../docs/aplicacion-adrc-agentes.md) para el modelo y las señales.
+- Si el arranque falla en Windows con `pipefail` o un error que termina en
+  CRLF, ejecuta `git ls-files --eol docker/iniciar.sh` y
+  `python -m unittest discover -s tests -p test_checkout_lf.py -v`.
+  La prueba materializa los scripts y Dockerfiles con `core.autocrlf=true`
+  y exige LF; en Linux verifica también la sintaxis Bash. Si el checkout
+  previo conserva CRLF, prueba un clon nuevo sin sobrescribir cambios locales.
+  Esta prueba no sustituye el arranque de Compose.
 - Ejecuta `docker compose config` y `docker compose up -d --build` desde la raíz. Usa un proyecto Compose y un puerto de prueba propios si ya hay otra demo corriendo. Verifica `/`, ambas mallas y `/api/estado`.
 - Con `fallo`, exige que el JSON confirme `inicio → cruce → desvio → meta`, dos órdenes de Rust y objetivo de 1,05 rad. Con `aislado`, exige `inicio → cruce`, sin llegada ni órdenes de Rust confirmadas. Usa `python scripts/verificar_brazo_docker.py URL escenario`. Un mensaje publicado por B no prueba que se ejecutó.
 - Si cambias control o dinámica, vuelve a ejecutar el ensayo `python examples/ros2/adrc_brazo.py` y las pruebas Python. Compara la misma planta, ventana y perturbación; declara los cambios de parámetros. No confundas el escalón de la gráfica con el pulso del visor.

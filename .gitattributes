@@ -1,3 +1,7 @@
 # Count executable ROS 2 examples as source, not documentation.
 examples/ros2/**/*.py -linguist-documentation
 examples/ros2/**/*.rs -linguist-documentation
+
+# Keep Linux entrypoints and container recipes portable across Git checkouts.
+*.sh text eol=lf
+Dockerfile text eol=lf
