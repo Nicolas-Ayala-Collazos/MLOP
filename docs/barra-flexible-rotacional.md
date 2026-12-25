@@ -84,6 +84,40 @@ La figura incluida se regenera con
 En GitHub Actions, el artefacto `barra-flexible-45` del job Ubuntu conserva
 `barrido.csv` y `barrido.svg` junto al ensayo nominal por siete días.
 
+## Verificación del paso de integración
+
+Antes de interpretar una diferencia entre controles, verifica que no dependa
+del paso numérico de RK4. Repite el caso de 45°, 1,50 s de giro, 2 s de reposo,
+80 g reales / 40 g nominales y 0,75 N·m, variando únicamente el paso pedido:
+
+```sh
+python -m lab_adrc.barra_rotacional --carga 0.08 --carga-nominal 0.04 --paso-ms 4 --csv paso4.csv > paso4.json
+python -m lab_adrc.barra_rotacional --carga 0.08 --carga-nominal 0.04 --paso-ms 2 --csv paso2.csv > paso2.json
+python -m lab_adrc.barra_rotacional --carga 0.08 --carga-nominal 0.04 --paso-ms 1 --csv paso1.csv > paso1.json
+python -m unittest discover -s tests -p test_barra_rotacional.py -k paso_rk4
+```
+
+El JSON registra el paso efectivo en `dt_s` (se ajusta para cubrir la duración
+total); aquí coincide con el pedido. La prueba compara la distancia euclídea
+de las posiciones X/Y de la punta y la diferencia absoluta de flexión a
+los **mismos instantes** de cada malla temporal, tomando 1 ms como
+referencia numérica, no como solución exacta.
+
+| Paso vs 1 ms | Muestras por control | Máxima diferencia de punta PD / modal (mm) | Máxima diferencia de flexión PD / modal (mm) |
+| --- | ---: | ---: | ---: |
+| 4 ms | 876 | 2,53e-7 / 2,86e-7 | 1,28e-6 / 1,21e-6 |
+| 2 ms | 1751 | 1,48e-8 / 1,67e-8 | 7,25e-8 / 7,03e-8 |
+
+La prueba acepta 0,001 mm de diferencia en cada instante compartido, sin
+saturación en este caso. No exige un orden de convergencia universal.
+El paso de 2 ms reproduce la trayectoria de referencia dentro de esa
+tolerancia numérica; esto no valida la exactitud física del modo reducido
+ni la estabilidad del controlador con un periodo de muestreo real. El
+mando se evalúa en cada subpaso RK4; no se simula retención digital. Al comparar
+RMS o picos en ventanas, recuerda que la densidad de muestras y la exclusión
+del instante final del giro en la ventana posterior pueden cambiar esas
+métricas incluso si coinciden las trayectorias a tiempos comunes.
+
 ## Planta y lazo
 
 Es una viga Euler–Bernoulli en voladizo de 0,60 m que gira en un plano horizontal. Se reutiliza la malla de [FEM del repositorio](plantas-fem.md) y se retiene su primer modo con desplazamiento unitario en la punta. La masa de carga se proyecta sobre esa forma modal, sin recalcularla. Las coordenadas son `[θ, q]`, ángulo de base en radianes y flexión tangencial de punta en metros. El acoplamiento de inercia M₁₂ es la integral de la masa lineal por el radio y la forma modal, más la contribución puntual de la carga. De ahí que acelerar la base excite la flexión.

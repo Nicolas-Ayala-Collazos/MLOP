@@ -90,3 +90,11 @@ de seguridad ni un tiempo mínimo demostrado.
 Compara los puntos de ambos paneles SVG con los valores del CSV. El aviso de
 30 mm solo se dibuja para el pico de flexión, no para el RMS. El artefacto
 Ubuntu `barra-flexible-45` incluye ambos archivos además del ensayo nominal.
+
+Antes de atribuir diferencias al control, repite el caso de carga desconocida
+con `--paso-ms 4`, `--paso-ms 2` y `--paso-ms 1`. Ejecuta
+`python -m unittest discover -s tests -p test_barra_rotacional.py -k paso_rk4`.
+Comprueba `dt_s` efectivo, matrices y ganancias invariantes y compara X/Y y
+flexión solo en instantes comunes, con 1 ms como referencia numérica.
+La tolerancia de 0,001 mm corresponde a ese ensayo sin saturación; no es
+exactitud experimental ni prueba de control digital a una frecuencia real.

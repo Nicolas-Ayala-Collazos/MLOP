@@ -199,12 +199,15 @@ def main():
     cli.add_argument("--carga-nominal", type=float,
                      help="Masa de punta fija para sintonía y compensación, kg (por defecto: --carga)")
     cli.add_argument("--limite", type=float, default=.75, help="Límite de par, N·m")
+    cli.add_argument("--paso-ms", type=float, default=2.,
+                     help="Paso solicitado del integrador RK4 en milisegundos (por defecto: 2)")
     cli.add_argument("--csv", type=Path, help="Ruta de salida de la telemetría")
     cli.add_argument("--svg", type=Path, help="Ruta de salida de la gráfica")
     a = cli.parse_args()
     try:
         datos = ensayo(Barra(ei_nm2=a.ei, masa_punta_kg=a.carga, limite_nm=a.limite),
-                       objetivo_deg=a.angulo, giro_s=a.tiempo_giro, carga_nominal_kg=a.carga_nominal)
+                       objetivo_deg=a.angulo, giro_s=a.tiempo_giro, paso_s=a.paso_ms/1000.,
+                       carga_nominal_kg=a.carga_nominal)
     except ValueError as e:
         cli.error(str(e))
     if a.svg:

@@ -174,3 +174,45 @@ class BarraRotacionalTest(unittest.TestCase):
             textos = " ".join(root.itertext())
             self.assertIn("Aviso didáctico: 30 mm", textos)
             self.assertIn("no es un límite de seguridad", textos)
+
+
+    def test_cli_paso_rk4_convergencia_en_instantes_comunes(self):
+        """Vary only the numerical step; compare trajectories at shared times."""
+        with tempfile.TemporaryDirectory() as tmp:
+            resultados = {}
+            for paso_ms in (4, 2, 1):
+                ruta = Path(tmp)/f"paso-{paso_ms}.csv"
+                r = subprocess.run([sys.executable, "-m", "lab_adrc.barra_rotacional",
+                                    "--paso-ms", str(paso_ms), "--carga", "0.08",
+                                    "--carga-nominal", "0.04", "--csv", str(ruta)],
+                                   capture_output=True, text=True, check=True)
+                informe = json.loads(r.stdout)
+                self.assertAlmostEqual(informe["dt_s"], paso_ms/1000)
+                self.assertEqual((informe["masa_punta_kg"], informe["masa_nominal_control_kg"]),
+                                 (.08, .04))
+                with ruta.open(encoding="utf-8", newline="") as f:
+                    filas = list(csv.DictReader(f))
+                resultados[paso_ms] = (informe, filas)
+            fino, trazafina = resultados[1]
+            for paso_ms in (4, 2):
+                grueso, traza = resultados[paso_ms]
+                np.testing.assert_allclose(grueso["M"], fino["M"])
+                for nombre, datos in grueso["controles"].items():
+                    with self.subTest(paso_ms=paso_ms, control=nombre):
+                        self.assertEqual(datos["saturacion_pct"], 0.)
+                        np.testing.assert_allclose(datos["ganancias"], fino["controles"][nombre]["ganancias"])
+                        a = [f for f in traza if f["control"] == nombre]
+                        b = [f for f in trazafina if f["control"] == nombre][::paso_ms]
+                        self.assertEqual(len(a), 3500//paso_ms+1)
+                        self.assertEqual(len(a), len(b))
+                        for f, g in zip(a, b):
+                            self.assertAlmostEqual(float(f["t_s"]), float(g["t_s"]), delta=1e-12)
+                            diferencia_mm = 1000*math.hypot(
+                                float(f["punta_x_m"])-float(g["punta_x_m"]),
+                                float(f["punta_y_m"])-float(g["punta_y_m"]))
+                            self.assertLess(diferencia_mm, .001)
+                            self.assertAlmostEqual(float(f["flexion_mm"]), float(g["flexion_mm"]),
+                                                   delta=.001)
+            invalido = subprocess.run([sys.executable, "-m", "lab_adrc.barra_rotacional",
+                                       "--paso-ms", "0"], capture_output=True, text=True)
+            self.assertNotEqual(invalido.returncode, 0)
