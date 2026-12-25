@@ -161,6 +161,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce a problem or propose an impr
 
 Most of the detailed docs are in Spanish; issues and pull requests in English or Spanish are welcome.
 
+## Maintainer and AI assistance
+
+Nicolás Ayala Collazos maintains MLOP and sets its technical direction. AI tools, including OpenAI Codex, assist with design, documentation, and examples. The project uses reproducible simulations and automated tests to check changes.
+
 ## Cite MLOP
 
 If MLOP helps your course or research, use the **Cite this repository** button on GitHub or the [CITATION.cff](CITATION.cff) file. Release notes are in the [changelog](CHANGELOG.md).
