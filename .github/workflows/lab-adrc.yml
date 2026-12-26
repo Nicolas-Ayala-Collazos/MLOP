@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'lab_adrc/**'
+      - requirements.txt
       - 'tests/test_lab_*.py'
       - tests/test_escena3d.cjs
       - 'tests/test_banco*.py'
@@ -23,6 +24,7 @@ on:
     branches: [main]
     paths:
       - 'lab_adrc/**'
+      - requirements.txt
       - 'tests/test_lab_*.py'
       - tests/test_escena3d.cjs
       - 'tests/test_banco*.py'
@@ -85,6 +87,20 @@ jobs:
           curl -fsS http://127.0.0.1:8081/cubo -o /tmp/mlop-cubo.html
           curl -fsS -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8081/api/cubo | python -c 'import json,sys; assert json.load(sys.stdin)["muestras"]'
           curl -fsS -H 'Content-Type: application/json' -d '{"gravedad":0}' http://127.0.0.1:8081/api/simular | python -c 'import json,sys; d=json.load(sys.stdin); assert d["parametros"]["gravedad"]==0 and len(d["ADRC"]["muestras"])>100'
+      - name: Verify the rotating flexible bar inside the built lab image
+        run: |
+          docker compose --profile lab exec -T lab-adrc python -B -m lab_adrc.barra_rotacional \
+            --angulo 45 --tiempo-giro 1.5 --carga 0.04 --limite 0.75 > /tmp/mlop-barra.json
+          python - <<'PYTEST'
+          import json, math
+          with open("/tmp/mlop-barra.json") as f:
+              report = json.load(f)
+          for name, expected in (("PD_base", 16.23), ("realimentacion_modal", 9.40)):
+              actual = report["controles"][name]["rms_error_punta_en_giro_mm"]
+              if not math.isclose(actual, expected, rel_tol=0, abs_tol=0.02):
+                  raise SystemExit(f"{name}: expected {expected} mm, got {actual} mm")
+              print(f"{name}: {actual:.4f} mm")
+          PYTEST
       - if: always()
         run: |
           docker compose --profile lab logs lab-adrc

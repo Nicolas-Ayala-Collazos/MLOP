@@ -105,3 +105,24 @@ Comprueba `dt_s` efectivo, matrices y ganancias invariantes y compara X/Y y
 flexión solo en instantes comunes, con 1 ms como referencia numérica.
 La tolerancia de 0,001 mm corresponde a ese ensayo sin saturación; no es
 exactitud experimental ni prueba de control digital a una frecuencia real.
+
+## Distinguir la imagen publicada del código actual
+
+Consulta [la guía del visor](../../../docs/visor-3d.md#imagen-lista-para-ejecutar-github-packages)
+y el manifiesto OCI antes de atribuir resultados a una versión. Una etiqueta
+de GHCR no implica etiqueta Git; contrasta `org.opencontainers.image.revision`
+con el commit de las pruebas. No vuelvas a publicar una etiqueta existente para
+hacer una prueba.
+
+Para verificar la barra dentro del laboratorio, construye primero la imagen
+local desde la raíz y ejecuta:
+
+```sh
+docker compose --profile lab up -d --build lab-adrc
+docker compose --profile lab exec -T lab-adrc python -B -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --carga 0.04 --limite 0.75
+```
+
+Compara el RMS de punta del JSON con 16,23 mm y 9,40 mm respectivamente
+(tolerancia absoluta 0,02 mm), y verifica que el laboratorio web siga arrancando.
+El workflow `lab-adrc.yml` lo comprueba en Linux sin publicar la imagen;
+separa este ensayo del test de Docker Desktop, ROS 2/DDS y hardware.
