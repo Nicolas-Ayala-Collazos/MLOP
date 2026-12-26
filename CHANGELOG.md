@@ -7,10 +7,24 @@ All notable changes to MLOP are listed here. The format follows [Keep a Changelo
 ### Added
 - Code of conduct, English/Spanish issue and pull request templates, and `CITATION.cff` so GitHub shows "Cite this repository".
 - English versions of the reproduction guide, the Python ↔ Rust handover guide and the Docker arm guide in `docs/en/`.
+- Rotating flexible-bar simulation: nominal comparison, unknown-payload duration sweep, CSV/JSON/SVG evidence, and RK4 time-step consistency (#20). [Reference results](https://github.com/Nicolas-Ayala-Collazos/MLOP/blob/52dfea6d001c53cd87924ca6d1774326a3ee1b9b/docs/barra-flexible-rotacional.md) and [CI on the integrated source](https://github.com/Nicolas-Ayala-Collazos/MLOP/actions/runs/51823317123).
 
-## [0.1.0] - 2026-12-15
+### Fixed
+- Preserve LF checkout for shell scripts and Dockerfiles on Windows (#23).
+- Run relay CI when the shared Python ↔ Rust core changes (#21).
+- Include pinned NumPy in the lab image and check nominal flexible-bar metrics in the rebuilt container; clarify source versus image version.
 
-First tagged version. Everything below was merged before tags existed.
+### Changed
+- Clarified project maintenance and AI assistance in both READMEs (#24).
+
+## Initial project milestones and container 0.1.0
+
+The published Linux amd64 container `mlop-lab:0.1.0` dates to December 14, 2026.
+Its [manifest](https://github.com/Nicolas-Ayala-Collazos/MLOP/pkgs/container/mlop-lab/1762631574?tag=0.1.0)
+identifies source commit [9c92601](https://github.com/Nicolas-Ayala-Collazos/MLOP/commit/9c926016732ccab92a42e16d0d584ee1c50ff0dd).
+No Git source tag or GitHub release named `v0.1.0` is established.
+The milestones below describe early project history, not the exact contents of
+that container.
 
 ### Added
 - Browser 3D dynamics workbench on GitHub Pages: arm, ball on flexible beam, double pendulum and reaction-wheel cube, running Python in WebAssembly (#15, #12, #11).
@@ -23,5 +37,4 @@ First tagged version. Everything below was merged before tags existed.
 - Linux and Windows CI (#3), external reproduction guide and issue template (#2), Codex skills for mission and handover checks (#5).
 - English-first README with demo GIF and one-command start (#13).
 
-[Unreleased]: https://github.com/Nicolas-Ayala-Collazos/MLOP/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Nicolas-Ayala-Collazos/MLOP/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Nicolas-Ayala-Collazos/MLOP/compare/9c926016732ccab92a42e16d0d584ee1c50ff0dd...main
