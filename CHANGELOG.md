@@ -9,6 +9,8 @@ All notable changes to MLOP are listed here. The format follows [Keep a Changelo
 - English versions of the reproduction guide, the Python ↔ Rust handover guide and the Docker arm guide in `docs/en/`.
 - Rotating flexible-bar simulation: nominal comparison, unknown-payload duration sweep, CSV/JSON/SVG evidence, and RK4 time-step consistency (#20). [Reference results](https://github.com/Nicolas-Ayala-Collazos/MLOP/blob/52dfea6d001c53cd87924ca6d1774326a3ee1b9b/docs/barra-flexible-rotacional.md) and [CI on the integrated source](https://github.com/Nicolas-Ayala-Collazos/MLOP/actions/runs/51823317123).
 
+- Temporary runnable Linux amd64 Docker archive, verified by save/load and the nominal bar CLI; no registry publication.
+
 ### Fixed
 - Preserve LF checkout for shell scripts and Dockerfiles on Windows (#23).
 - Run relay CI when the shared Python ↔ Rust core changes (#21).

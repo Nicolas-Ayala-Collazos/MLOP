@@ -64,3 +64,10 @@ Puedes [ver las curvas del ensayo de referencia sin instalar nada](https://githu
 El workflow del laboratorio comprueba el ensayo dentro de la imagen construida
 en Linux. Esto no publica un nuevo tag ni demuestra el arranque en Docker Desktop
 de Windows o la integración ROS 2/DDS de la barra.
+
+### Descarga temporal de una versión en revisión
+
+Si hay una ejecución exitosa reciente con el artefacto
+`mlop-lab-linux-amd64-<commit>`, puedes cargar el archivo Docker probado sin
+clonar ni compilar. Sigue [las instrucciones del paquete CI](paquete-lab-ci.md).
+El artefacto dura tres días y no reemplaza la etiqueta pública 0.1.0.

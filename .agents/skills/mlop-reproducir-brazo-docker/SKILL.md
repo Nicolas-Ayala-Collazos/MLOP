@@ -126,3 +126,10 @@ Compara el RMS de punta del JSON con 16,23 mm y 9,40 mm respectivamente
 (tolerancia absoluta 0,02 mm), y verifica que el laboratorio web siga arrancando.
 El workflow `lab-adrc.yml` lo comprueba en Linux sin publicar la imagen;
 separa este ensayo del test de Docker Desktop, ROS 2/DDS y hardware.
+
+Para una descarga de prueba sin clonar, sigue [paquete CI](../../../docs/paquete-lab-ci.md).
+Comprueba en una ejecución exitosa el archivo, SHA-256, VERSION.txt y barra.json.
+La CI etiqueta temporalmente la imagen exacta de Compose, usa docker save/load,
+compara su ID y vuelve a ejecutar el ensayo con --pull never --network none.
+El artefacto caduca en tres días; no es una publicación en GHCR ni una release.
+No anuncies que está disponible hasta comprobar el artefacto del commit exacto.
