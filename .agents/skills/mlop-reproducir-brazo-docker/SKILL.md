@@ -105,3 +105,39 @@ Comprueba `dt_s` efectivo, matrices y ganancias invariantes y compara X/Y y
 flexión solo en instantes comunes, con 1 ms como referencia numérica.
 La tolerancia de 0,001 mm corresponde a ese ensayo sin saturación; no es
 exactitud experimental ni prueba de control digital a una frecuencia real.
+
+## Distinguir la imagen publicada del código actual
+
+Consulta [la guía del visor](../../../docs/visor-3d.md#imagen-lista-para-ejecutar-github-packages)
+y el manifiesto OCI antes de atribuir resultados a una versión. Una etiqueta
+de GHCR no implica etiqueta Git; contrasta `org.opencontainers.image.revision`
+con el commit de las pruebas. No vuelvas a publicar una etiqueta existente para
+hacer una prueba.
+
+Para verificar la barra dentro del laboratorio, construye primero la imagen
+local desde la raíz y ejecuta:
+
+```sh
+docker compose --profile lab up -d --build lab-adrc
+docker compose --profile lab exec -T lab-adrc python -B -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --carga 0.04 --limite 0.75
+```
+
+Compara el RMS de punta del JSON con 16,23 mm y 9,40 mm respectivamente
+(tolerancia absoluta 0,02 mm), y verifica que el laboratorio web siga arrancando.
+El workflow `lab-adrc.yml` lo comprueba en Linux sin publicar la imagen;
+separa este ensayo del test de Docker Desktop, ROS 2/DDS y hardware.
+
+Para una descarga de prueba sin clonar, sigue [paquete CI](../../../docs/paquete-lab-ci.md).
+Comprueba en una ejecución exitosa el archivo, SHA-256, VERSION.txt y barra.json.
+La CI etiqueta temporalmente la imagen exacta de Compose, usa docker save/load,
+compara su ID y vuelve a ejecutar el ensayo con --pull never --network none.
+El artefacto caduca en tres días; no es una publicación en GHCR ni una release.
+No anuncies que está disponible hasta comprobar el artefacto del commit exacto.
+
+Para preparar una publicación futura, usa la sección GHCR de
+[paquete CI](../../../docs/paquete-lab-ci.md). Ejecuta
+`python -m unittest discover -s tests -p test_lab_publicacion.py -v`.
+El preflight debe rechazar un tag existente y cualquier respuesta ambigua.
+No dispares el publicador desde un borrador: solo `main`, `publicar=false`
+por defecto. Nunca cambies ese valor ni publiques sin autorización explícita.
+El doble preflight no garantiza inmutabilidad de GHCR frente a otros clientes.

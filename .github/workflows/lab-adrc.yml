@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'lab_adrc/**'
+      - requirements.txt
       - 'tests/test_lab_*.py'
       - tests/test_escena3d.cjs
       - 'tests/test_banco*.py'
@@ -19,10 +20,15 @@ on:
       - 'scripts/pages/**'
       - compose.yaml
       - .github/workflows/lab-adrc.yml
+      - scripts/verificar_paquete_lab.py
+      - scripts/verificar_tag_lab.py
+      - .github/workflows/publicar-lab.yml
+      - docs/paquete-lab-ci.md
   push:
     branches: [main]
     paths:
       - 'lab_adrc/**'
+      - requirements.txt
       - 'tests/test_lab_*.py'
       - tests/test_escena3d.cjs
       - 'tests/test_banco*.py'
@@ -39,12 +45,16 @@ on:
       - 'scripts/pages/**'
       - compose.yaml
       - .github/workflows/lab-adrc.yml
+      - scripts/verificar_paquete_lab.py
+      - scripts/verificar_tag_lab.py
+      - .github/workflows/publicar-lab.yml
+      - docs/paquete-lab-ci.md
 permissions:
   contents: read
 jobs:
   laboratorio:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -85,6 +95,58 @@ jobs:
           curl -fsS http://127.0.0.1:8081/cubo -o /tmp/mlop-cubo.html
           curl -fsS -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8081/api/cubo | python -c 'import json,sys; assert json.load(sys.stdin)["muestras"]'
           curl -fsS -H 'Content-Type: application/json' -d '{"gravedad":0}' http://127.0.0.1:8081/api/simular | python -c 'import json,sys; d=json.load(sys.stdin); assert d["parametros"]["gravedad"]==0 and len(d["ADRC"]["muestras"])>100'
+      - name: Verify the rotating flexible bar inside the built lab image
+        run: |
+          docker compose --profile lab exec -T lab-adrc python -B -m lab_adrc.barra_rotacional \
+            --angulo 45 --tiempo-giro 1.5 --carga 0.04 --limite 0.75 > /tmp/mlop-barra.json
+          python scripts/verificar_paquete_lab.py /tmp/mlop-barra.json
+      - name: Export and reload the tested Linux amd64 image
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use the running service's exact image, never a moving registry tag.
+          cid="$(docker compose --profile lab ps -q lab-adrc)"
+          image_id="$(docker inspect --format '{{.Image}}' "$cid")"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image_id")" = linux/amd64
+          tag="mlop-lab-ci:$GITHUB_SHA"
+          mkdir -p paquete-lab
+          docker tag "$image_id" "$tag"
+          docker save "$tag" | gzip -n > paquete-lab/mlop-lab.tar.gz
+          (
+            cd paquete-lab
+            sha256sum mlop-lab.tar.gz > SHA256SUMS
+            sha256sum -c SHA256SUMS
+            printf 'source_commit=%s\nimage_id=%s\nimage_tag=%s\nplatform=linux/amd64\n' "$GITHUB_SHA" "$image_id" "$tag" > VERSION.txt
+          )
+          cp docs/paquete-lab-ci.md paquete-lab/LEEME.md
+          # Remove the tested service/image and archive tag on this isolated CI runner.
+          docker compose --profile lab down --rmi local
+          docker image rm "$tag"
+          if docker image inspect "$image_id" >/dev/null 2>&1; then
+            echo 'Original image still registered; cannot verify reload' >&2
+            exit 1
+          fi
+          docker load -i paquete-lab/mlop-lab.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' "$tag")" = "$image_id"
+          # Run without a repository mount, network, or writable filesystem.
+          docker run --rm --pull never --network none --read-only "$tag" \
+            python -B -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --carga 0.04 --limite 0.75 \
+            > paquete-lab/barra.json
+          python scripts/verificar_paquete_lab.py paquete-lab/barra.json
+          docker run -d --rm --pull never --read-only --name mlop-archive-check \
+            -p 127.0.0.1:8081:8081 "$tag"
+          trap 'docker stop mlop-archive-check >/dev/null 2>&1 || true' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 4 \
+            'http://127.0.0.1:8081/3d?planta=cubo' -o /tmp/mlop-archive-3d.html
+          grep -F 'Cámara ortográfica' /tmp/mlop-archive-3d.html
+      - name: Upload the tested archive (not a registry publication)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mlop-lab-linux-amd64-${{ github.sha }}
+          path: paquete-lab/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
       - if: always()
         run: |
           docker compose --profile lab logs lab-adrc
