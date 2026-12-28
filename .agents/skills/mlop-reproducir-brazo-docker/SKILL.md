@@ -133,3 +133,11 @@ La CI etiqueta temporalmente la imagen exacta de Compose, usa docker save/load,
 compara su ID y vuelve a ejecutar el ensayo con --pull never --network none.
 El artefacto caduca en tres días; no es una publicación en GHCR ni una release.
 No anuncies que está disponible hasta comprobar el artefacto del commit exacto.
+
+Para preparar una publicación futura, usa la sección GHCR de
+[paquete CI](../../../docs/paquete-lab-ci.md). Ejecuta
+`python -m unittest discover -s tests -p test_lab_publicacion.py -v`.
+El preflight debe rechazar un tag existente y cualquier respuesta ambigua.
+No dispares el publicador desde un borrador: solo `main`, `publicar=false`
+por defecto. Nunca cambies ese valor ni publiques sin autorización explícita.
+El doble preflight no garantiza inmutabilidad de GHCR frente a otros clientes.

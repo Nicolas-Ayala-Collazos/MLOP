@@ -21,6 +21,8 @@ on:
       - compose.yaml
       - .github/workflows/lab-adrc.yml
       - scripts/verificar_paquete_lab.py
+      - scripts/verificar_tag_lab.py
+      - .github/workflows/publicar-lab.yml
       - docs/paquete-lab-ci.md
   push:
     branches: [main]
@@ -44,6 +46,8 @@ on:
       - compose.yaml
       - .github/workflows/lab-adrc.yml
       - scripts/verificar_paquete_lab.py
+      - scripts/verificar_tag_lab.py
+      - .github/workflows/publicar-lab.yml
       - docs/paquete-lab-ci.md
 permissions:
   contents: read

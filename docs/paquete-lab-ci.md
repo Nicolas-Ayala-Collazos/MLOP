@@ -41,3 +41,32 @@ código correspondiente; el checksum verifica integridad
 del archivo, no firma criptográfica. El ensayo simulado no prueba hardware,
 ROS 2/DDS ni Docker Desktop en Windows. La barra se ejecuta por CLI, no como
 una quinta vista 3D.
+
+## Preparar una nueva etiqueta de GHCR (solo mantenedores)
+
+La publicación es manual desde `main`. Integrar este workflow no sube
+ninguna imagen. Introduce una versión nueva numérica `MAJOR.MINOR.PATCH`;
+`0.1.0` se conserva. Por defecto `publicar = false`: construye y comprueba
+el visor, la revisión OCI y el ensayo de barra sin ejecutar `docker push`.
+Requiere aprobación explícita antes de activar `publicar`.
+
+El preflight de solo lectura comprueba que la imagen pública histórica
+`0.1.0` sigue visible y que GHCR responde `MANIFEST_UNKNOWN` al consultar
+la versión nueva. Si existe o no se puede determinar, se detiene. Repite
+la comprobación inmediatamente antes de subir; autentica el push con
+el token de Actions y compara el ID local con la imagen descargada.
+La concurrencia evita dos publicaciones por este workflow a la vez,
+pero GHCR permite tags mutables: esto no es un bloqueo atómico frente
+a publicaciones realizadas por otras vías. No publiques por otras vías
+durante la operación.
+
+Para probar el preflight sin credenciales de publicación:
+
+```sh
+python -m unittest discover -s tests -p test_lab_publicacion.py -v
+python scripts/verificar_tag_lab.py 0.1.1
+```
+
+La segunda orden consulta el estado actual, no reserva la etiqueta ni
+publica nada. No confundas pruebas simuladas de respuestas del registro
+con un push real. No se crea una release Git automáticamente.
