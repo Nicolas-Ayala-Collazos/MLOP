@@ -113,7 +113,7 @@ de deformación real.
 Este ensayo separado verifica **la reducción a un solo modo** que se utiliza
 en la barra rotacional. No cambia su planta ni sus parámetros. Usa una tira
 rectangular sintética de 0,60 m × 25 mm × 3 mm, E = 70 GPa, densidad = 2700
-kg/m³, EI = 0,39375 N·m² y masa lineal = 0,2025 kg/m. La raíz permanece
+kg/m³, EI = 3,9375 N·m² y masa lineal = 0,2025 kg/m. La raíz permanece
 empotrada, el movimiento es transversal lineal y no se incluyen gravedad,
 amortiguamiento, contacto ni inercia rotacional de la carga. No son propiedades
 identificadas en una barra real.
