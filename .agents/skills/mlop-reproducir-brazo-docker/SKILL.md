@@ -141,3 +141,15 @@ El preflight debe rechazar un tag existente y cualquier respuesta ambigua.
 No dispares el publicador desde un borrador: solo `main`, `publicar=false`
 por defecto. Nunca cambies ese valor ni publiques sin autorización explícita.
 El doble preflight no garantiza inmutabilidad de GHCR frente a otros clientes.
+
+## Verificar la aproximación de un modo con carga puntual
+
+Ejecuta `python -m lab_adrc.benchmark_voladizo --csv convergencia.csv --modos modos.csv > voladizo.json`
+y `python -m unittest discover -s tests -p test_lab_fem_voladizo.py -v`.
+Consulta [el banco de voladizo](../../../docs/plantas-fem.md#banco-de-convergencia-voladizo-con-masa-en-punta).
+Conserva geometría, material y empotramiento; compara las cuatro mallas para
+cada carga. Exige residuo relativo pequeño, flecha estática de 1,82857 mm
+y convergencia de frecuencia sin carga a 6,85435 Hz. En malla de 16 elementos,
+el error de frecuencia de la reducción de un modo es +0,495 % (40 g) y
++0,799 % (80 g). No confundirlo con error de malla ni con error de seguimiento
+de la barra rotacional: el voladizo fijo es un caso sintético distinto.

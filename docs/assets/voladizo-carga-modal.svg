@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 610" width="800" height="610" role="img" aria-labelledby="titulo">
+<title id="titulo">Voladizo con masa en punta: frecuencia y modo</title>
+<rect width="800" height="610" fill="white"/>
+<g font-family="system-ui,sans-serif" fill="#172554">
+<text x="48" y="31" font-size="22">Voladizo sintético · malla de 16 elementos</text>
+<text x="48" y="61">Frecuencia fundamental (Hz)</text>
+<text x="480" y="61" fill="#0369a1">FEM</text>
+<text x="590" y="61" fill="#b45309">Un modo</text>
+<rect x="85" y="95" width="660" height="190" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="46" y="289.00" font-size="13">0</text>
+<path d="M85,285.00h660" stroke="#cbd5e1"/>
+<text x="46" y="241.50" font-size="13">2</text>
+<path d="M85,237.50h660" stroke="#cbd5e1"/>
+<text x="46" y="194.00" font-size="13">4</text>
+<path d="M85,190.00h660" stroke="#cbd5e1"/>
+<text x="46" y="146.50" font-size="13">6</text>
+<path d="M85,142.50h660" stroke="#cbd5e1"/>
+<text x="46" y="99.00" font-size="13">8</text>
+<path d="M85,95.00h660" stroke="#cbd5e1"/>
+<rect x="131" y="122.21" width="37" height="162.79" fill="#0369a1"/>
+<text x="149" y="117.21" font-size="12" text-anchor="middle">6.85</text>
+<rect x="172" y="122.21" width="37" height="162.79" fill="#b45309"/>
+<text x="190" y="117.21" font-size="12" text-anchor="middle">6.85</text>
+<text x="170" y="309" text-anchor="middle">0 g</text>
+<rect x="346" y="178.58" width="37" height="106.42" fill="#0369a1"/>
+<text x="364" y="173.58" font-size="12" text-anchor="middle">4.48</text>
+<rect x="387" y="178.05" width="37" height="106.95" fill="#b45309"/>
+<text x="405" y="173.05" font-size="12" text-anchor="middle">4.50</text>
+<text x="385" y="309" text-anchor="middle">40 g</text>
+<rect x="561" y="200.28" width="37" height="84.72" fill="#0369a1"/>
+<text x="579" y="195.28" font-size="12" text-anchor="middle">3.57</text>
+<rect x="602" y="199.60" width="37" height="85.40" fill="#b45309"/>
+<text x="620" y="194.60" font-size="12" text-anchor="middle">3.60</text>
+<text x="600" y="309" text-anchor="middle">80 g</text>
+<text x="48" y="362">Forma modal normalizada: φ(L) = 1</text>
+<rect x="85" y="397" width="660" height="155" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="46" y="401" font-size="13">1</text>
+<path d="M85,397h660" stroke="#cbd5e1"/>
+<text x="46" y="478.5" font-size="13">0,5</text>
+<path d="M85,474.5h660" stroke="#cbd5e1"/>
+<text x="46" y="556" font-size="13">0</text>
+<path d="M85,552h660" stroke="#cbd5e1"/>
+<polyline points="85.00,552.00 126.25,550.97 167.50,547.99 208.75,543.24 250.00,536.92 291.25,529.20 332.50,520.25 373.75,510.25 415.00,499.37 456.25,487.77 497.50,475.59 538.75,462.98 580.00,450.05 621.25,436.91 662.50,423.65 703.75,410.33 745.00,397.00" fill="none" stroke="#0369a1" stroke-width="2.5"/>
+<path d="M405,358h25" stroke="#0369a1" stroke-width="2.5"/>
+<text x="435" y="362" font-size="13">0 g</text>
+<polyline points="85.00,552.00 126.25,551.05 167.50,548.30 208.75,543.89 250.00,537.95 291.25,530.64 332.50,522.09 373.75,512.44 415.00,501.83 456.25,490.38 497.50,478.23 538.75,465.50 580.00,452.31 621.25,438.77 662.50,424.97 703.75,411.02 745.00,397.00" fill="none" stroke="#b45309" stroke-width="2.5" stroke-dasharray="8 4"/>
+<path d="M510,358h25" stroke="#b45309" stroke-width="2.5" stroke-dasharray="8 4"/>
+<text x="540" y="362" font-size="13">40 g</text>
+<polyline points="85.00,552.00 126.25,551.07 167.50,548.38 208.75,544.05 250.00,538.22 291.25,531.02 332.50,522.58 373.75,513.02 415.00,502.47 456.25,491.07 497.50,478.93 538.75,466.17 580.00,452.91 621.25,439.25 662.50,425.32 703.75,411.20 745.00,397.00" fill="none" stroke="#047857" stroke-width="2.5" stroke-dasharray="2 4"/>
+<path d="M615,358h25" stroke="#047857" stroke-width="2.5" stroke-dasharray="2 4"/>
+<text x="645" y="362" font-size="13">80 g</text>
+<text x="85" y="574">0 m · raíz fija</text>
+<text x="745" y="574" text-anchor="end">0,60 m · punta</text>
+<text x="48" y="600" font-size="12" fill="#475569">Sin gravedad ni amortiguamiento; amplitud modal no es deformación real.</text>
+</g></svg>

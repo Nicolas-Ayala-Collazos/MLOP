@@ -107,3 +107,56 @@ péndulo; al reducir el paso, ambos bajaron. Son controles sobre nuestras
 ecuaciones sintéticas, no una correlación contra hardware. La gráfica del
 modo conserva las posiciones de los nodos y usa amplitud normalizada, no mm
 de deformación real.
+
+## Banco de convergencia: voladizo con masa en punta
+
+Este ensayo separado verifica **la reducción a un solo modo** que se utiliza
+en la barra rotacional. No cambia su planta ni sus parámetros. Usa una tira
+rectangular sintética de 0,60 m × 25 mm × 3 mm, E = 70 GPa, densidad = 2700
+kg/m³, EI = 0,39375 N·m² y masa lineal = 0,2025 kg/m. La raíz permanece
+empotrada, el movimiento es transversal lineal y no se incluyen gravedad,
+amortiguamiento, contacto ni inercia rotacional de la carga. No son propiedades
+identificadas en una barra real.
+
+Con una fuerza transversal estática de 0,10 N en la punta se obtiene
+PL³/(3EI) = **1,82857 mm**. Para el primer modo sin carga,
+f₁ = β₁² √(EI/ρₗ)/(2π L²), con β₁ ≈ 1,875104 y ρₗ la masa lineal.
+La referencia analítica es 6,85435 Hz. Para la masa puntual m se suma m
+a la entrada de desplazamiento de punta de M. En las coordenadas libres,
+se resuelve Kφ = ω²Mφ mediante una transformación simétrica de Cholesky,
+sin invertir matrices explícitamente. Se normaliza φ(L) = 1.
+
+La reducción mantiene la forma de la pieza **sin carga**, agrega m a
+su masa modal y usa fᵣ = √(kₘ/(mₘ+m))/(2π). Es una aproximación, aun si la
+malla converge: el modo cargado cambia de forma. La malla de 16 elementos
+arroja:
+
+| Masa en punta | FEM (Hz) | Un modo (Hz) | Error relativo de un modo |
+| --- | ---: | ---: | ---: |
+| 0 g | 6,85435 | 6,85435 | ≈ 0 % |
+| 40 g | 4,48096 | 4,50314 | +0,495 % |
+| 80 g | 3,56723 | 3,59575 | +0,799 % |
+
+![Frecuencia fundamental y primer modo con distintas cargas en punta](assets/voladizo-carga-modal.svg)
+
+Con 2 elementos el modo sin carga difiere de la solución analítica un 0,04834 %;
+con 16, aproximadamente 0,000013 %. El error de reducción con carga es distinto
+del error de discretización. Estos números cuantifican **solo** la frecuencia
+fundamental de este voladizo fijo; no implican precisión de posición, de
+esfuerzo ni de un controlador de la barra giratoria acoplada.
+
+Desde la raíz (requiere NumPy según requirements.txt):
+
+```sh
+python -m lab_adrc.benchmark_voladizo --csv convergencia.csv --modos modos.csv --svg docs/assets/voladizo-carga-modal.svg > voladizo.json
+python -m unittest discover -s tests -p test_lab_fem_voladizo.py -v
+```
+
+El JSON y el CSV de convergencia contienen 12 casos (2, 4, 8 y 16 elementos
+por 0, 40 y 80 g), residuo relativo del problema propio y error estático.
+El error respecto a la solución analítica de frecuencia solo se informa sin
+carga (null en JSON, celda vacía en CSV con carga). El segundo CSV exporta
+17 nodos por carga de la malla fina, con desplazamiento modal adimensional
+y pendiente por metro; para una amplitud de punta q en metros,
+el desplazamiento es q·φ(x), y el giro local es q·φ′(x).
+Este ensayo es de Python/FEM reducido; no ejecuta ROS 2, Chrono ni hardware.

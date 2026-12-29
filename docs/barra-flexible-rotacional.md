@@ -120,7 +120,7 @@ métricas incluso si coinciden las trayectorias a tiempos comunes.
 
 ## Planta y lazo
 
-Es una viga Euler–Bernoulli en voladizo de 0,60 m que gira en un plano horizontal. Se reutiliza la malla de [FEM del repositorio](plantas-fem.md) y se retiene su primer modo con desplazamiento unitario en la punta. La masa de carga se proyecta sobre esa forma modal, sin recalcularla. Las coordenadas son `[θ, q]`, ángulo de base en radianes y flexión tangencial de punta en metros. El acoplamiento de inercia M₁₂ es la integral de la masa lineal por el radio y la forma modal, más la contribución puntual de la carga. De ahí que acelerar la base excite la flexión.
+Es una viga Euler–Bernoulli en voladizo de 0,60 m que gira en un plano horizontal. Se reutiliza la malla de [FEM del repositorio](plantas-fem.md) y se retiene su primer modo con desplazamiento unitario en la punta. La masa de carga se proyecta sobre esa forma modal, sin recalcularla; el [banco de convergencia del voladizo fijo](plantas-fem.md#banco-de-convergencia-voladizo-con-masa-en-punta) verifica esa aproximación en otra geometría sintética. Las coordenadas son `[θ, q]`, ángulo de base en radianes y flexión tangencial de punta en metros. El acoplamiento de inercia M₁₂ es la integral de la masa lineal por el radio y la forma modal, más la contribución puntual de la carga. De ahí que acelerar la base excite la flexión.
 
 ```text
 M [θ̈, q̈]ᵀ + D [θ̇, q̇]ᵀ + K [θ, q]ᵀ = [τ, 0]ᵀ
