@@ -149,7 +149,7 @@ Desde la raíz (requiere NumPy según requirements.txt):
 
 ```sh
 python -m lab_adrc.benchmark_voladizo --csv convergencia.csv --modos modos.csv --svg docs/assets/voladizo-carga-modal.svg > voladizo.json
-python -m unittest discover -s tests -p test_lab_fem_voladizo.py -v
+python -m unittest discover -s tests -p test_voladizo_fem.py -v
 ```
 
 El JSON y el CSV de convergencia contienen 12 casos (2, 4, 8 y 16 elementos
