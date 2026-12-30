@@ -7,7 +7,7 @@ import unittest
 from xml.etree import ElementTree
 from pathlib import Path
 
-from lab_adrc.benchmark_voladizo import ensayo
+from lab_adrc.benchmark_voladizo import beta_fundamental, ensayo, residual_continuo
 
 
 class Voladizo(unittest.TestCase):
@@ -33,6 +33,25 @@ class Voladizo(unittest.TestCase):
             self.assertGreater(f["error_un_modo_pct"], 0)
             self.assertLess(f["error_un_modo_pct"], 1.)
 
+    def test_solucion_continua_cargada(self):
+        r = ensayo()
+        self.assertEqual(r["version_esquema"], 2)
+        refs = r["referencia"]["continuo_por_carga"]
+        self.assertEqual(len(refs), 3)
+        # Valores de referencia del problema continuo (no del FEM).
+        for ref, esperado in zip(refs, (6.854348043676, 4.480963436204, 3.567225610670)):
+            self.assertAlmostEqual(ref["frecuencia_analitica_hz"], esperado, places=8)
+            self.assertLess(abs(residual_continuo(ref["beta"], ref["razon_masa"])), 1e-12)
+            fs = [f for f in r["resultados"] if f["masa_punta_kg"] == ref["masa_punta_kg"]]
+            errores = [abs(f["error_fem_analitico_pct"]) for f in fs]
+            self.assertTrue(all(a > b for a, b in zip(errores, errores[1:])))
+            self.assertLess(errores[-1], .001)
+            for f in fs:
+                self.assertEqual(f["frecuencia_analitica_hz"], ref["frecuencia_analitica_hz"])
+        for mu in (-.1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                beta_fundamental(mu)
+
     def test_exportacion_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             tabla, modos = Path(tmp)/"convergencia.csv", Path(tmp)/"modos.csv"
@@ -51,6 +70,8 @@ class Voladizo(unittest.TestCase):
             self.assertEqual(len(formas), 51)
             for f, j in zip(filas, r["resultados"]):
                 self.assertEqual(float(f["frecuencia_fem_hz"]), j["frecuencia_fem_hz"])
+                self.assertEqual(float(f["frecuencia_analitica_hz"]), j["frecuencia_analitica_hz"])
+                self.assertEqual(float(f["error_fem_analitico_pct"]), j["error_fem_analitico_pct"])
             for carga in (0., .04, .08):
                 nodos = [f for f in formas if float(f["masa_punta_kg"]) == carga]
                 self.assertEqual(len(nodos), 17)

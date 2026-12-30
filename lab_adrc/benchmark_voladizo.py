@@ -2,12 +2,36 @@
 import argparse
 import csv
 import json
-from math import pi, sqrt
+from math import cos, cosh, isfinite, pi, sin, sinh, sqrt
 from pathlib import Path
 
 import numpy as np
 
 from .fem import Viga
+
+
+def residual_continuo(beta, mu):
+    """Ecuación característica adimensional con masa puntual traslacional."""
+    return (1 + cos(beta)*cosh(beta)
+            + mu*beta*(cos(beta)*sinh(beta)-sin(beta)*cosh(beta)))
+
+
+def beta_fundamental(mu):
+    """Primera raíz por bisección, independiente de las matrices FEM.
+
+    Para mu >= 0 ocurre entre 0 y 2 (antes de la primera raíz sin carga).
+    Se emplea en el rango de masas del banco, no para cargas extremas.
+    """
+    if not isfinite(mu) or mu < 0:
+        raise ValueError("La razón de masa debe ser finita y no negativa.")
+    lo, hi = 0., 2.
+    for _ in range(55):
+        mid = (lo+hi)/2
+        if residual_continuo(mid, mu) > 0:
+            lo = mid
+        else:
+            hi = mid
+    return (lo+hi)/2
 
 
 def primer_modo(K, M, punta):
@@ -32,8 +56,14 @@ def ensayo():
     area = ancho*espesor
     I = ancho*espesor**3/12
     EI, rho = E*I, densidad*area
-    beta1 = 1.875104068711961  # primera raíz de cos(beta) cosh(beta) = -1
-    hz_analitica = beta1**2/(2*pi*largo**2)*sqrt(EI/rho)
+    referencias = {}
+    for carga in (0., .04, .08):
+        mu = carga/(rho*largo)
+        beta = beta_fundamental(mu)
+        referencias[carga] = dict(masa_punta_kg=carga, razon_masa=mu, beta=beta,
+            frecuencia_analitica_hz=beta**2/(2*pi*largo**2)*sqrt(EI/rho),
+            residuo_caracteristico=abs(residual_continuo(beta, mu)))
+    hz_analitica = referencias[0.]["frecuencia_analitica_hz"]
     flecha_analitica = fuerza*largo**3/(3*EI)
     filas, modos = [], []
     for n in (2, 4, 8, 16):
@@ -55,7 +85,9 @@ def ensayo():
                 error_un_modo_pct=100*(hz_reducida/hz-1),
                 residuo_relativo=residuo, flecha_estatica_mm=1000*flecha,
                 error_flecha_pct=100*(flecha/flecha_analitica-1),
-                error_analitico_sin_carga_pct=100*(hz/hz_analitica-1) if carga == 0 else None))
+                error_analitico_sin_carga_pct=100*(hz/hz_analitica-1) if carga == 0 else None,
+                frecuencia_analitica_hz=referencias[carga]["frecuencia_analitica_hz"],
+                error_fem_analitico_pct=100*(hz/referencias[carga]["frecuencia_analitica_hz"]-1)))
             # Los nodos de la malla fina conservan desplazamiento y pendiente.
             if n == 16:
                 z = np.zeros(2*(n+1))
@@ -63,11 +95,12 @@ def ensayo():
                 for i in range(n+1):
                     modos.append(dict(masa_punta_kg=carga, x_m=largo*i/n,
                         phi_desplazamiento=float(z[2*i]), phi_pendiente_por_m=float(z[2*i+1])))
-    return dict(version_esquema=1,
+    return dict(version_esquema=2,
         geometria=dict(largo_m=largo, ancho_m=ancho, espesor_m=espesor),
         material=dict(E_Pa=E, densidad_kg_m3=densidad, EI_N_m2=EI, masa_lineal_kg_m=rho),
         referencia=dict(fuerza_N=fuerza, frecuencia_sin_carga_hz=hz_analitica,
-                        flecha_estatica_mm=1000*flecha_analitica),
+                        flecha_estatica_mm=1000*flecha_analitica,
+                        continuo_por_carga=list(referencias.values())),
         supuestos="Voladizo lineal Euler-Bernoulli, raíz fija, sin gravedad ni amortiguamiento; carga puntual sin inercia rotacional.",
         resultados=filas, modos=modos)
 

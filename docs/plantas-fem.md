@@ -121,7 +121,20 @@ identificadas en una barra real.
 Con una fuerza transversal estática de 0,10 N en la punta se obtiene
 PL³/(3EI) = **1,82857 mm**. Para el primer modo sin carga,
 f₁ = β₁² √(EI/ρₗ)/(2π L²), con β₁ ≈ 1,875104 y ρₗ la masa lineal.
-La referencia analítica es 6,85435 Hz. Para la masa puntual m se suma m
+La referencia analítica es 6,85435 Hz. Para una masa puntual m, el
+problema continuo tiene condiciones φ(0) = φ′(0) = 0, φ″(L) = 0 y
+EI·φ‴(L) + m·ω²·φ(L) = 0. Al sustituir la solución de
+EI·d⁴φ/dx⁴ = ρₗ·ω²·φ y eliminar las dos constantes restantes, resulta:
+
+```text
+μ = m/(ρₗ L), β⁴ = ρₗ ω² L⁴/EI
+1 + cos β cosh β + μ β (cos β sinh β − sin β cosh β) = 0
+f = β² sqrt(EI/ρₗ)/(2π L²)
+```
+
+El banco calcula la primera raíz por bisección en (0, 2) para cada
+masa, sin usar las matrices de elementos finitos. Para μ = 0 se
+recupera la ecuación clásica del voladizo. En el FEM se suma m
 a la entrada de desplazamiento de punta de M. En las coordenadas libres,
 se resuelve Kφ = ω²Mφ mediante una transformación simétrica de Cholesky,
 sin invertir matrices explícitamente. Se normaliza φ(L) = 1.
@@ -139,9 +152,20 @@ arroja:
 
 ![Frecuencia fundamental y primer modo con distintas cargas en punta](assets/voladizo-carga-modal.svg)
 
-Con 2 elementos el modo sin carga difiere de la solución analítica un 0,04834 %;
-con 16, aproximadamente 0,000013 %. El error de reducción con carga es distinto
-del error de discretización. Estos números cuantifican **solo** la frecuencia
+La referencia continua permite separar el error de discretización del
+error por reducir el modelo a un solo modo. Los tres casos convergen:
+
+| Masa en punta | Solución continua (Hz) | Error FEM con 2 elementos (%) | Error FEM con 16 elementos (%) |
+| --- | ---: | ---: | ---: |
+| 0 g | 6,85434804 | 0,048344 | 0,0000131 |
+| 40 g | 4,48096344 | 0,008662 | 0,00000237 |
+| 80 g | 3,56722561 | 0,003450 | 0,000000948 |
+
+Los errores son relativos a la frecuencia del continuo, no a la
+malla de 16 elementos. La solución continua comparte los supuestos
+lineales y la masa puntual sin inercia de giro del FEM; es una
+verificación matemática independiente del ensamblaje, no una
+validación experimental. Estos números cuantifican **solo** la frecuencia
 fundamental de este voladizo fijo; no implican precisión de posición, de
 esfuerzo ni de un controlador de la barra giratoria acoplada.
 
@@ -154,8 +178,12 @@ python -m unittest discover -s tests -p test_voladizo_fem.py -v
 
 El JSON y el CSV de convergencia contienen 12 casos (2, 4, 8 y 16 elementos
 por 0, 40 y 80 g), residuo relativo del problema propio y error estático.
-El error respecto a la solución analítica de frecuencia solo se informa sin
-carga (null en JSON, celda vacía en CSV con carga). El segundo CSV exporta
+En la versión de esquema 2, `frecuencia_analitica_hz` y
+`error_fem_analitico_pct` acompañan los 12 casos. El campo anterior
+`error_analitico_sin_carga_pct` se conserva por compatibilidad
+(null en JSON, celda vacía en CSV con carga). El JSON incluye las tres
+raíces, sus razones de masa y residuos característicos en
+`referencia.continuo_por_carga`. El segundo CSV exporta
 17 nodos por carga de la malla fina, con desplazamiento modal adimensional
 y pendiente por metro; para una amplitud de punta q en metros,
 el desplazamiento es q·φ(x), y el giro local es q·φ′(x).

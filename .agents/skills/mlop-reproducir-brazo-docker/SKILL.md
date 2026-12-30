@@ -153,3 +153,13 @@ y convergencia de frecuencia sin carga a 6,85435 Hz. En malla de 16 elementos,
 el error de frecuencia de la reducción de un modo es +0,495 % (40 g) y
 +0,799 % (80 g). No confundirlo con error de malla ni con error de seguimiento
 de la barra rotacional: el voladizo fijo es un caso sintético distinto.
+
+
+Contrasta además `frecuencia_fem_hz` con `frecuencia_analitica_hz` en
+las 12 filas (esquema 2). La solución continua usa la ecuación de punta
+con masa traslacional, sin matrices FEM: 6,85434804 / 4,48096344 /
+3,56722561 Hz para 0/40/80 g. Exige que el error FEM absoluto decrezca
+con la malla y que el de 16 elementos sea inferior al 0,001 % en los
+tres casos; que el residuo característico sea menor que 1e-12. No
+confundir este error con el de reducción a un modo, mucho mayor cuando
+hay masa en punta; ninguno mide exactitud experimental.
