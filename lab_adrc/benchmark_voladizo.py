@@ -1,4 +1,4 @@
-"""Convergencia FEM y reducción de un modo de un voladizo con masa puntual."""
+"""Convergencia FEM y reducción modal de un voladizo con masa puntual."""
 import argparse
 import csv
 import json
@@ -34,20 +34,34 @@ def beta_fundamental(mu):
     return (lo+hi)/2
 
 
-def primer_modo(K, M, punta):
-    """K phi = lambda M phi por transformación simétrica de Cholesky."""
+def modos_generalizados(K, M):
+    """K Phi = M Phi Lambda, con columnas ortonormales en M."""
     L = np.linalg.cholesky(M)
     T = np.linalg.solve(L, K)
     H = np.linalg.solve(L, T.T).T
     valores, vectores = np.linalg.eigh((H + H.T) / 2)
+    return valores, np.linalg.solve(L.T, vectores)
+
+
+def primer_modo(K, M, punta):
+    """Primer modo por transformación simétrica de Cholesky."""
+    valores, vectores = modos_generalizados(K, M)
     lam = float(valores[0])
     if lam <= 0:
         raise ValueError("El primer modo no tiene rigidez positiva.")
-    phi = np.linalg.solve(L.T, vectores[:, 0])
+    phi = vectores[:, 0].copy()
     phi /= phi[punta]
     a, b = K @ phi, lam * M @ phi
     residuo = np.linalg.norm(a-b) / (np.linalg.norm(a)+np.linalg.norm(b))
     return sqrt(lam)/(2*pi), phi, float(residuo)
+
+
+def frecuencia_dos_modos(K, M_cargada, base):
+    """Rayleigh–Ritz: conserva dos modos sin carga y proyecta la masa cargada."""
+    Kr = base.T @ K @ base
+    Mr = base.T @ M_cargada @ base
+    valores, _ = modos_generalizados(Kr, Mr)
+    return sqrt(float(valores[0]))/(2*pi)
 
 
 def ensayo():
@@ -71,6 +85,8 @@ def ensayo():
         idx = v.libres
         K = np.array(v.K)[np.ix_(idx, idx)]
         M = np.array(v.M)[np.ix_(idx, idx)]
+        _, base_sin_carga = modos_generalizados(K, M)
+        dos_modos = base_sin_carga[:, :2]
         punta = idx.index(2*n)
         F = np.zeros(len(idx))
         F[punta] = fuerza
@@ -80,6 +96,7 @@ def ensayo():
             Mc[punta, punta] += carga  # masa traslacional puntual, sin inercia de giro
             hz, phi, residuo = primer_modo(K, Mc, punta)
             hz_reducida = sqrt(v.kk/(v.mm+carga))/(2*pi)
+            hz_dos = frecuencia_dos_modos(K, Mc, dos_modos)
             filas.append(dict(elementos=n, masa_punta_kg=carga,
                 frecuencia_fem_hz=hz, frecuencia_un_modo_hz=hz_reducida,
                 error_un_modo_pct=100*(hz_reducida/hz-1),
@@ -87,7 +104,9 @@ def ensayo():
                 error_flecha_pct=100*(flecha/flecha_analitica-1),
                 error_analitico_sin_carga_pct=100*(hz/hz_analitica-1) if carga == 0 else None,
                 frecuencia_analitica_hz=referencias[carga]["frecuencia_analitica_hz"],
-                error_fem_analitico_pct=100*(hz/referencias[carga]["frecuencia_analitica_hz"]-1)))
+                error_fem_analitico_pct=100*(hz/referencias[carga]["frecuencia_analitica_hz"]-1),
+                frecuencia_dos_modos_hz=hz_dos,
+                error_dos_modos_pct=100*(hz_dos/hz-1)))
             # Los nodos de la malla fina conservan desplazamiento y pendiente.
             if n == 16:
                 z = np.zeros(2*(n+1))
@@ -95,7 +114,7 @@ def ensayo():
                 for i in range(n+1):
                     modos.append(dict(masa_punta_kg=carga, x_m=largo*i/n,
                         phi_desplazamiento=float(z[2*i]), phi_pendiente_por_m=float(z[2*i+1])))
-    return dict(version_esquema=2,
+    return dict(version_esquema=3,
         geometria=dict(largo_m=largo, ancho_m=ancho, espesor_m=espesor),
         material=dict(E_Pa=E, densidad_kg_m3=densidad, EI_N_m2=EI, masa_lineal_kg_m=rho),
         referencia=dict(fuerza_N=fuerza, frecuencia_sin_carga_hz=hz_analitica,
@@ -122,8 +141,9 @@ def grafica_svg(r):
            '<g font-family="system-ui,sans-serif" fill="#172554">',
            '<text x="48" y="31" font-size="22">Voladizo sintético · malla de 16 elementos</text>',
            '<text x="48" y="61">Frecuencia fundamental (Hz)</text>',
-           '<text x="480" y="61" fill="#0369a1">FEM</text>',
-           '<text x="590" y="61" fill="#b45309">Un modo</text>',
+           '<text x="395" y="61" fill="#0369a1">FEM</text>',
+           '<text x="475" y="61" fill="#b45309">Un modo</text>',
+           '<text x="590" y="61" fill="#047857">Dos modos</text>',
            '<rect x="85" y="95" width="660" height="190" fill="#f8fafc" stroke="#94a3b8"/>']
     for hz in (0, 2, 4, 6, 8):
         y = 285 - 190*hz/8
@@ -131,12 +151,13 @@ def grafica_svg(r):
         svg.append(f'<path d="M85,{y:.2f}h660" stroke="#cbd5e1"/>')
     for i, f in enumerate(filas):
         x = 170 + 215*i
-        for campo, color, dx in (("frecuencia_fem_hz", colores[0], -39),
-                                 ("frecuencia_un_modo_hz", colores[1], 2)):
+        for campo, color, dx in (("frecuencia_fem_hz", colores[0], -66),
+                                 ("frecuencia_un_modo_hz", colores[1], -21),
+                                 ("frecuencia_dos_modos_hz", colores[2], 24)):
             hz = f[campo]
             alto = 190*hz/8
-            svg.append(f'<rect x="{x+dx}" y="{285-alto:.2f}" width="37" height="{alto:.2f}" fill="{color}"/>')
-            svg.append(f'<text x="{x+dx+18}" y="{280-alto:.2f}" font-size="12" text-anchor="middle">{hz:.2f}</text>')
+            svg.append(f'<rect x="{x+dx}" y="{285-alto:.2f}" width="42" height="{alto:.2f}" fill="{color}"/>')
+            svg.append(f'<text x="{x+dx+21}" y="{280-alto:.2f}" font-size="12" text-anchor="middle">{hz:.3f}</text>')
         svg.append(f'<text x="{x}" y="309" text-anchor="middle">{1000*f["masa_punta_kg"]:.0f} g</text>')
     svg.extend(['<text x="48" y="362">Forma modal normalizada: φ(L) = 1</text>',
                 '<rect x="85" y="397" width="660" height="155" fill="#f8fafc" stroke="#94a3b8"/>'])

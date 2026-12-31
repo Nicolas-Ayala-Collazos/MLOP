@@ -156,10 +156,19 @@ de la barra rotacional: el voladizo fijo es un caso sintético distinto.
 
 
 Contrasta además `frecuencia_fem_hz` con `frecuencia_analitica_hz` en
-las 12 filas (esquema 2). La solución continua usa la ecuación de punta
+las 12 filas (campos introducidos en esquema 2). La solución continua usa la ecuación de punta
 con masa traslacional, sin matrices FEM: 6,85434804 / 4,48096344 /
 3,56722561 Hz para 0/40/80 g. Exige que el error FEM absoluto decrezca
 con la malla y que el de 16 elementos sea inferior al 0,001 % en los
 tres casos; que el residuo característico sea menor que 1e-12. No
 confundir este error con el de reducción a un modo, mucho mayor cuando
 hay masa en punta; ninguno mide exactitud experimental.
+
+Para comparar la base de dos modos (esquema 3), exige que las matrices
+proyectadas conserven los términos cruzados de masa puntual. En los ocho
+casos cargados, el error contra FEM debe ser positivo y menor que el de
+un modo; en la malla fina, aproximadamente 0,077 % y 0,124 % para 40/80 g.
+Sin carga, las frecuencias coinciden dentro del redondeo. Regenera
+`docs/assets/voladizo-carga-modal.svg` con el comando de la guía FEM.
+No atribuyas esta mejora de frecuencia a precisión de seguimiento ni a
+un controlador o simulación dinámica de dos modos todavía no implementados.

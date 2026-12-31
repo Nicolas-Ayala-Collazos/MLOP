@@ -4,8 +4,9 @@
 <g font-family="system-ui,sans-serif" fill="#172554">
 <text x="48" y="31" font-size="22">Voladizo sintético · malla de 16 elementos</text>
 <text x="48" y="61">Frecuencia fundamental (Hz)</text>
-<text x="480" y="61" fill="#0369a1">FEM</text>
-<text x="590" y="61" fill="#b45309">Un modo</text>
+<text x="395" y="61" fill="#0369a1">FEM</text>
+<text x="475" y="61" fill="#b45309">Un modo</text>
+<text x="590" y="61" fill="#047857">Dos modos</text>
 <rect x="85" y="95" width="660" height="190" fill="#f8fafc" stroke="#94a3b8"/>
 <text x="46" y="289.00" font-size="13">0</text>
 <path d="M85,285.00h660" stroke="#cbd5e1"/>
@@ -17,20 +18,26 @@
 <path d="M85,142.50h660" stroke="#cbd5e1"/>
 <text x="46" y="99.00" font-size="13">8</text>
 <path d="M85,95.00h660" stroke="#cbd5e1"/>
-<rect x="131" y="122.21" width="37" height="162.79" fill="#0369a1"/>
-<text x="149" y="117.21" font-size="12" text-anchor="middle">6.85</text>
-<rect x="172" y="122.21" width="37" height="162.79" fill="#b45309"/>
-<text x="190" y="117.21" font-size="12" text-anchor="middle">6.85</text>
+<rect x="104" y="122.21" width="42" height="162.79" fill="#0369a1"/>
+<text x="125" y="117.21" font-size="12" text-anchor="middle">6.854</text>
+<rect x="149" y="122.21" width="42" height="162.79" fill="#b45309"/>
+<text x="170" y="117.21" font-size="12" text-anchor="middle">6.854</text>
+<rect x="194" y="122.21" width="42" height="162.79" fill="#047857"/>
+<text x="215" y="117.21" font-size="12" text-anchor="middle">6.854</text>
 <text x="170" y="309" text-anchor="middle">0 g</text>
-<rect x="346" y="178.58" width="37" height="106.42" fill="#0369a1"/>
-<text x="364" y="173.58" font-size="12" text-anchor="middle">4.48</text>
-<rect x="387" y="178.05" width="37" height="106.95" fill="#b45309"/>
-<text x="405" y="173.05" font-size="12" text-anchor="middle">4.50</text>
+<rect x="319" y="178.58" width="42" height="106.42" fill="#0369a1"/>
+<text x="340" y="173.58" font-size="12" text-anchor="middle">4.481</text>
+<rect x="364" y="178.05" width="42" height="106.95" fill="#b45309"/>
+<text x="385" y="173.05" font-size="12" text-anchor="middle">4.503</text>
+<rect x="409" y="178.50" width="42" height="106.50" fill="#047857"/>
+<text x="430" y="173.50" font-size="12" text-anchor="middle">4.484</text>
 <text x="385" y="309" text-anchor="middle">40 g</text>
-<rect x="561" y="200.28" width="37" height="84.72" fill="#0369a1"/>
-<text x="579" y="195.28" font-size="12" text-anchor="middle">3.57</text>
-<rect x="602" y="199.60" width="37" height="85.40" fill="#b45309"/>
-<text x="620" y="194.60" font-size="12" text-anchor="middle">3.60</text>
+<rect x="534" y="200.28" width="42" height="84.72" fill="#0369a1"/>
+<text x="555" y="195.28" font-size="12" text-anchor="middle">3.567</text>
+<rect x="579" y="199.60" width="42" height="85.40" fill="#b45309"/>
+<text x="600" y="194.60" font-size="12" text-anchor="middle">3.596</text>
+<rect x="624" y="200.17" width="42" height="84.83" fill="#047857"/>
+<text x="645" y="195.17" font-size="12" text-anchor="middle">3.572</text>
 <text x="600" y="309" text-anchor="middle">80 g</text>
 <text x="48" y="362">Forma modal normalizada: φ(L) = 1</text>
 <rect x="85" y="397" width="660" height="155" fill="#f8fafc" stroke="#94a3b8"/>

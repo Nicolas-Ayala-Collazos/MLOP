@@ -111,7 +111,7 @@ de deformación real.
 ## Banco de convergencia: voladizo con masa en punta
 
 Este ensayo separado verifica **la reducción a un solo modo** que se utiliza
-en la barra rotacional. No cambia su planta ni sus parámetros. Usa una tira
+en la barra rotacional y compara una alternativa de dos modos. No cambia su planta ni sus parámetros. Usa una tira
 rectangular sintética de 0,60 m × 25 mm × 3 mm, E = 70 GPa, densidad = 2700
 kg/m³, EI = 3,9375 N·m² y masa lineal = 0,2025 kg/m. La raíz permanece
 empotrada, el movimiento es transversal lineal y no se incluyen gravedad,
@@ -141,14 +141,34 @@ sin invertir matrices explícitamente. Se normaliza φ(L) = 1.
 
 La reducción mantiene la forma de la pieza **sin carga**, agrega m a
 su masa modal y usa fᵣ = √(kₘ/(mₘ+m))/(2π). Es una aproximación, aun si la
-malla converge: el modo cargado cambia de forma. La malla de 16 elementos
-arroja:
+malla converge: el modo cargado cambia de forma. Si se conservan los dos primeros autovectores sin carga como columnas de
+Φ, se proyectan las matrices mediante Rayleigh–Ritz:
 
-| Masa en punta | FEM (Hz) | Un modo (Hz) | Error relativo de un modo |
-| --- | ---: | ---: | ---: |
-| 0 g | 6,85435 | 6,85435 | ≈ 0 % |
-| 40 g | 4,48096 | 4,50314 | +0,495 % |
-| 80 g | 3,56723 | 3,59575 | +0,799 % |
+```text
+Kr = Φᵀ K Φ
+Mr = Φᵀ (M + m e_p e_pᵀ) Φ
+Kr a = ω² Mr a
+```
+
+Aquí e_p selecciona el desplazamiento de punta. Aunque Φ es ortonormal
+respecto a M, la masa puntual introduce términos cruzados en Mr; no deben
+descartarse. La base de dos modos reduce 32 grados de libertad libres de la
+malla fina a dos (solo para este problema modal), sin resolver el FEM
+durante un futuro paso de integración. El cociente de Rayleigh mínimo en
+una base ampliada no crece, y no es menor que el mínimo del espacio FEM
+completo, salvo redondeo numérico. La malla de 16 elementos arroja:
+
+| Masa en punta | FEM (Hz) | Un modo (Hz) | Error | Dos modos (Hz) | Error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 g | 6,85435 | 6,85435 | ≈ 0 % | 6,85435 | ≈ 0 % |
+| 40 g | 4,48096 | 4,50314 | +0,495 % | 4,48441 | +0,077 % |
+| 80 g | 3,56723 | 3,59575 | +0,799 % | 3,57165 | +0,124 % |
+
+Los errores se miden contra la frecuencia FEM de la misma malla.
+Con 40 y 80 g, el segundo modo reduce ese error aproximadamente un 84 %.
+No se altera el controlador de la barra rotacional: integrar dinámicamente
+dos modos, con el correspondiente acoplamiento de inercia, fuerzas y
+amortiguamiento, exigiría una validación separada.
 
 ![Frecuencia fundamental y primer modo con distintas cargas en punta](assets/voladizo-carga-modal.svg)
 
@@ -178,12 +198,14 @@ python -m unittest discover -s tests -p test_voladizo_fem.py -v
 
 El JSON y el CSV de convergencia contienen 12 casos (2, 4, 8 y 16 elementos
 por 0, 40 y 80 g), residuo relativo del problema propio y error estático.
-En la versión de esquema 2, `frecuencia_analitica_hz` y
+Desde la versión de esquema 2, `frecuencia_analitica_hz` y
 `error_fem_analitico_pct` acompañan los 12 casos. El campo anterior
 `error_analitico_sin_carga_pct` se conserva por compatibilidad
 (null en JSON, celda vacía en CSV con carga). El JSON incluye las tres
 raíces, sus razones de masa y residuos característicos en
-`referencia.continuo_por_carga`. El segundo CSV exporta
+`referencia.continuo_por_carga`. La versión 3 añade
+`frecuencia_dos_modos_hz` y `error_dos_modos_pct` a las 12 filas sin
+eliminar los campos anteriores. El segundo CSV exporta
 17 nodos por carga de la malla fina, con desplazamiento modal adimensional
 y pendiente por metro; para una amplitud de punta q en metros,
 el desplazamiento es q·φ(x), y el giro local es q·φ′(x).

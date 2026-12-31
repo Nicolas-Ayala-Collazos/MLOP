@@ -35,7 +35,7 @@ class Voladizo(unittest.TestCase):
 
     def test_solucion_continua_cargada(self):
         r = ensayo()
-        self.assertEqual(r["version_esquema"], 2)
+        self.assertEqual(r["version_esquema"], 3)
         refs = r["referencia"]["continuo_por_carga"]
         self.assertEqual(len(refs), 3)
         # Valores de referencia del problema continuo (no del FEM).
@@ -51,6 +51,22 @@ class Voladizo(unittest.TestCase):
         for mu in (-.1, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
                 beta_fundamental(mu)
+
+    def test_dos_modos(self):
+        r = ensayo()
+        for f in r["resultados"]:
+            # Rayleigh-Ritz: una base ampliada no aumenta el mínimo cociente.
+            self.assertGreaterEqual(f["error_dos_modos_pct"], -1e-5)
+            if f["masa_punta_kg"] == 0:
+                self.assertAlmostEqual(f["frecuencia_dos_modos_hz"],
+                                       f["frecuencia_fem_hz"], places=6)
+            else:
+                self.assertGreater(f["error_dos_modos_pct"], 0)
+                self.assertLess(f["error_dos_modos_pct"], f["error_un_modo_pct"])
+                self.assertLess(f["error_dos_modos_pct"], .13)
+        fino = [f for f in r["resultados"] if f["elementos"] == 16]
+        for f in fino[1:]:
+            self.assertLess(f["error_dos_modos_pct"]/f["error_un_modo_pct"], .17)
 
     def test_exportacion_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -72,6 +88,8 @@ class Voladizo(unittest.TestCase):
                 self.assertEqual(float(f["frecuencia_fem_hz"]), j["frecuencia_fem_hz"])
                 self.assertEqual(float(f["frecuencia_analitica_hz"]), j["frecuencia_analitica_hz"])
                 self.assertEqual(float(f["error_fem_analitico_pct"]), j["error_fem_analitico_pct"])
+                self.assertEqual(float(f["frecuencia_dos_modos_hz"]), j["frecuencia_dos_modos_hz"])
+                self.assertEqual(float(f["error_dos_modos_pct"]), j["error_dos_modos_pct"])
             for carga in (0., .04, .08):
                 nodos = [f for f in formas if float(f["masa_punta_kg"]) == carga]
                 self.assertEqual(len(nodos), 17)
