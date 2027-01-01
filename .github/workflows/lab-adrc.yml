@@ -133,6 +133,9 @@ jobs:
             python -B -m lab_adrc.barra_rotacional --angulo 45 --tiempo-giro 1.5 --carga 0.04 --limite 0.75 \
             > paquete-lab/barra.json
           python scripts/verificar_paquete_lab.py paquete-lab/barra.json
+          docker run --rm --pull never --network none --read-only "$tag" \
+            python -B -m lab_adrc.benchmark_voladizo > paquete-lab/voladizo.json
+          python scripts/verificar_paquete_lab.py --voladizo paquete-lab/voladizo.json
           docker run -d --rm --pull never --read-only --name mlop-archive-check \
             -p 127.0.0.1:8081:8081 "$tag"
           trap 'docker stop mlop-archive-check >/dev/null 2>&1 || true' EXIT

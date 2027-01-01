@@ -172,3 +172,13 @@ Sin carga, las frecuencias coinciden dentro del redondeo. Regenera
 `docs/assets/voladizo-carga-modal.svg` con el comando de la guía FEM.
 No atribuyas esta mejora de frecuencia a precisión de seguimiento ni a
 un controlador o simulación dinámica de dos modos todavía no implementados.
+
+
+En un ZIP CI que contenga `voladizo.json`, usa el `image_tag` exacto de
+VERSION.txt y ejecuta `docker run --rm --pull never --network none --read-only TAG python -B -m lab_adrc.benchmark_voladizo`.
+En la CI, `python scripts/verificar_paquete_lab.py --voladizo paquete-lab/voladizo.json`
+verifica 12 combinaciones completas y frecuencias, residuo y mejora modal.
+Ejecuta el mismo verificador sobre el JSON local antes de cambiar el workflow.
+El verificador no requiere NumPy fuera de la imagen. No atribuyas la
+verificación del paquete al Windows Docker Desktop ni al ZIP de una ejecución
+anterior que solo verificó la barra rotacional.

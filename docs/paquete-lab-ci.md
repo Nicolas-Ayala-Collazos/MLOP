@@ -3,7 +3,7 @@
 Este archivo es una **imagen Docker de prueba**, no una nueva release ni una
 etiqueta de GitHub Packages. El workflow "Laboratorio ADRC interactivo"
 exporta la imagen que acaba de probar, la carga de nuevo y ejecuta la barra
-rotacional sin red ni montaje del repositorio; después comprueba el visor web.
+rotacional y el voladizo fijo sin red ni montaje del repositorio; después comprueba el visor web.
 El ZIP de Actions caduca a los tres días; su descarga puede requerir iniciar sesión en GitHub.
 
 ## Abrir sin clonar ni compilar
@@ -41,6 +41,22 @@ código correspondiente; el checksum verifica integridad
 del archivo, no firma criptográfica. El ensayo simulado no prueba hardware,
 ROS 2/DDS ni Docker Desktop en Windows. La barra se ejecuta por CLI, no como
 una quinta vista 3D.
+
+## Repetir el banco FEM incluido (esquema 3)
+
+Si el ZIP incluye `voladizo.json`, puedes repetir el resultado sin Python en
+el host, sin descargar otra imagen y sin montar el repositorio:
+
+```sh
+docker run --rm --pull never --network none --read-only TAG python -B -m lab_adrc.benchmark_voladizo
+```
+
+El informe contiene 12 casos (mallas de 2/4/8/16 elementos y masas de
+0/40/80 g). En la malla fina, espera aproximadamente 6,85435 / 4,48096 /
+3,56723 Hz. La CI exige también que la reducción de dos modos mejore
+la de uno en cada caso cargado. No se trata de la barra rotacional,
+un controlador, una simulación ROS 2 ni evidencia física. Los ZIP
+anteriores pueden no incluir este archivo ni su verificación.
 
 ## Preparar una nueva etiqueta de GHCR (solo mantenedores)
 
