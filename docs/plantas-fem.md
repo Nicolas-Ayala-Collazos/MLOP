@@ -210,3 +210,62 @@ eliminar los campos anteriores. El segundo CSV exporta
 y pendiente por metro; para una amplitud de punta q en metros,
 el desplazamiento es q·φ(x), y el giro local es q·φ′(x).
 Este ensayo es de Python/FEM reducido; no ejecuta ROS 2, Chrono ni hardware.
+
+### Respuesta dinámica en frecuencia de la punta
+
+La frecuencia natural no basta para elegir una reducción: cerca de la
+resonancia, una desviación pequeña puede cambiar considerablemente la
+amplitud y la fase. El banco complementario conserva el voladizo anterior
+de 16 elementos y añade amortiguamiento proporcional de Rayleigh,
+$C=\alpha M_c+\beta K$. En cada carga se fijan **2 % de amortiguamiento
+modal sintético** en sus dos primeros modos cargados, con
+$\alpha=2\zeta\omega_1\omega_2/(\omega_1+\omega_2)$ y
+$\beta=2\zeta/(\omega_1+\omega_2)$. Esto no identifica la fricción real
+ni supone que el amortiguamiento de todos los modos sea 2 %.
+
+Con fuerza de punta armónica de amplitud unitaria para definir la
+receptancia (no una orden de fuerza física), y convención exp(iωt):
+
+```text
+H(ω) = e_pᵀ [K − ω² Mc + iω C]⁻¹ e_p   [m/N]
+Kr = Φᵀ K Φ, Mr = Φᵀ Mc Φ, Cr = Φᵀ C Φ, er = Φᵀ e_p
+Hr(ω) = erᵀ [Kr − ω² Mr + iω Cr]⁻¹ er
+```
+
+Se resuelven sistemas lineales complejos, sin invertir matrices
+explícitamente. Para las reducciones, Φ conserva uno o dos modos **sin
+carga** (mismas bases del banco anterior); no se reajusta el amortiguamiento
+en las matrices reducidas. Se comprueba H mediante una suma independiente
+de todos los modos FEM cargados, y H(0) = L³/(3EI) = 18,285714 mm/N.
+
+El error es 100·||Hr−H||₂/||H||₂ en las 401 muestras uniformes
+de 0 a 10 Hz (paso 0,025 Hz), con valores **complejos**, no solo
+magnitudes. Los valores incluyen el desfase y no son una cota fuera
+de esta banda ni una métrica de seguimiento de un controlador.
+
+| Carga | Error complejo, 1 modo | Error complejo, 2 modos |
+| --- | ---: | ---: |
+| 0 g | 0,593 % | 0,092 % |
+| 40 g | 17,307 % | 2,735 % |
+| 80 g | 27,502 % | 4,389 % |
+
+![Receptancia simulada de la punta, carga de 80 g](assets/voladizo-respuesta.svg)
+
+Ambas curvas reducidas comparten la misma malla, carga y amortiguamiento
+que el FEM; el segundo modo reduce el error complejo aproximadamente
+84 % para las dos cargas. El FEM directo y la superposición de sus 32
+modos coinciden dentro de 0,0001 % de error relativo complejo. En el
+caso de 80 g el pico cercano a 3,57 Hz explica por qué un pequeño error
+en frecuencia natural puede ser crítico para modelar vibración.
+Esta comparación no modifica la barra rotacional, no ejecuta ROS 2
+y no valida un ADRC, un motor físico ni una identificación experimental.
+
+```sh
+python -m lab_adrc.respuesta_voladizo --csv respuesta.csv --svg docs/assets/voladizo-respuesta.svg > respuesta.json
+python -m unittest discover -s tests -p test_respuesta_voladizo_fem.py -v
+```
+
+El JSON separado (esquema 1) y el CSV incluyen 1203 muestras; las partes
+real e imaginaria y la magnitud están en mm/N. El JSON incluye los
+coeficientes de Rayleigh, frecuencias de los dos primeros modos cargados,
+los tres errores complejos y la receptancia estática por carga.

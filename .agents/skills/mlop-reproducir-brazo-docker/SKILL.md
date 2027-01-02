@@ -1,6 +1,6 @@
 ---
 name: mlop-reproducir-brazo-docker
-description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy, Rust por DDS y ADRC. Úsala al revisar el visor STL, el arranque de la descarga, la función de transferencia o el resultado de relevo y aislamiento; no configura hardware.
+description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy, Rust por DDS y ADRC. Úsala al revisar el visor STL, el arranque de la descarga, la función de transferencia, el resultado de relevo y aislamiento, o la convergencia modal y receptancia FEM del voladizo; no configura hardware.
 ---
 
 # Reproducir y verificar el brazo MLOP
@@ -182,3 +182,16 @@ Ejecuta el mismo verificador sobre el JSON local antes de cambiar el workflow.
 El verificador no requiere NumPy fuera de la imagen. No atribuyas la
 verificación del paquete al Windows Docker Desktop ni al ZIP de una ejecución
 anterior que solo verificó la barra rotacional.
+
+## Comprobar la receptancia amortiguada del voladizo fijo
+
+Ejecuta `python -m lab_adrc.respuesta_voladizo --csv respuesta.csv --svg docs/assets/voladizo-respuesta.svg > respuesta.json`
+y `python -m unittest discover -s tests -p test_respuesta_voladizo_fem.py -v`.
+Verifica las 1203 muestras complejas, H(0) = 18,285714 mm/N, coeficientes
+positivos de Rayleigh (ζ = 0,02 en los dos primeros modos cargados)
+y equivalencia FEM directo/superposición modal dentro de 0,0001 %.
+En 80 g, espera error complejo de aproximadamente 27,50 % con un modo
+y 4,39 % con dos; usa la misma banda 0–10 Hz y el mismo C proyectado.
+No confundir receptancia fuerza-desplazamiento con movimiento de
+la base ni considerar el amortiguamiento sintético como identificado.
+Este ensayo separado no cambia el esquema 3 del banco de convergencia.
