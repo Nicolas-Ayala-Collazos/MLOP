@@ -1,6 +1,6 @@
 ---
 name: mlop-reproducir-brazo-docker
-description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy, Rust por DDS y ADRC. Úsala al revisar el visor STL, el arranque de la descarga, la función de transferencia o el resultado de relevo y aislamiento; no configura hardware.
+description: Reproduce y verifica el brazo simulado MLOP con Docker, ROS 2 Jazzy, Rust por DDS y ADRC. Úsala al revisar el visor STL, el arranque de la descarga, la función de transferencia, el resultado de relevo y aislamiento, o la convergencia modal y receptancia FEM del voladizo; no configura hardware.
 ---
 
 # Reproducir y verificar el brazo MLOP
@@ -141,3 +141,57 @@ El preflight debe rechazar un tag existente y cualquier respuesta ambigua.
 No dispares el publicador desde un borrador: solo `main`, `publicar=false`
 por defecto. Nunca cambies ese valor ni publiques sin autorización explícita.
 El doble preflight no garantiza inmutabilidad de GHCR frente a otros clientes.
+
+## Verificar la aproximación de un modo con carga puntual
+
+Ejecuta `python -m lab_adrc.benchmark_voladizo --csv convergencia.csv --modos modos.csv > voladizo.json`
+y `python -m unittest discover -s tests -p test_voladizo_fem.py -v`.
+Consulta [el banco de voladizo](../../../docs/plantas-fem.md#banco-de-convergencia-voladizo-con-masa-en-punta).
+Conserva geometría, material y empotramiento; compara las cuatro mallas para
+cada carga. Exige residuo relativo pequeño, flecha estática de 1,82857 mm
+y convergencia de frecuencia sin carga a 6,85435 Hz. En malla de 16 elementos,
+el error de frecuencia de la reducción de un modo es +0,495 % (40 g) y
++0,799 % (80 g). No confundirlo con error de malla ni con error de seguimiento
+de la barra rotacional: el voladizo fijo es un caso sintético distinto.
+
+
+Contrasta además `frecuencia_fem_hz` con `frecuencia_analitica_hz` en
+las 12 filas (campos introducidos en esquema 2). La solución continua usa la ecuación de punta
+con masa traslacional, sin matrices FEM: 6,85434804 / 4,48096344 /
+3,56722561 Hz para 0/40/80 g. Exige que el error FEM absoluto decrezca
+con la malla y que el de 16 elementos sea inferior al 0,001 % en los
+tres casos; que el residuo característico sea menor que 1e-12. No
+confundir este error con el de reducción a un modo, mucho mayor cuando
+hay masa en punta; ninguno mide exactitud experimental.
+
+Para comparar la base de dos modos (esquema 3), exige que las matrices
+proyectadas conserven los términos cruzados de masa puntual. En los ocho
+casos cargados, el error contra FEM debe ser positivo y menor que el de
+un modo; en la malla fina, aproximadamente 0,077 % y 0,124 % para 40/80 g.
+Sin carga, las frecuencias coinciden dentro del redondeo. Regenera
+`docs/assets/voladizo-carga-modal.svg` con el comando de la guía FEM.
+No atribuyas esta mejora de frecuencia a precisión de seguimiento ni a
+un controlador o simulación dinámica de dos modos todavía no implementados.
+
+
+En un ZIP CI que contenga `voladizo.json`, usa el `image_tag` exacto de
+VERSION.txt y ejecuta `docker run --rm --pull never --network none --read-only TAG python -B -m lab_adrc.benchmark_voladizo`.
+En la CI, `python scripts/verificar_paquete_lab.py --voladizo paquete-lab/voladizo.json`
+verifica 12 combinaciones completas y frecuencias, residuo y mejora modal.
+Ejecuta el mismo verificador sobre el JSON local antes de cambiar el workflow.
+El verificador no requiere NumPy fuera de la imagen. No atribuyas la
+verificación del paquete al Windows Docker Desktop ni al ZIP de una ejecución
+anterior que solo verificó la barra rotacional.
+
+## Comprobar la receptancia amortiguada del voladizo fijo
+
+Ejecuta `python -m lab_adrc.respuesta_voladizo --csv respuesta.csv --svg docs/assets/voladizo-respuesta.svg > respuesta.json`
+y `python -m unittest discover -s tests -p test_respuesta_voladizo_fem.py -v`.
+Verifica las 1203 muestras complejas, H(0) = 18,285714 mm/N, coeficientes
+positivos de Rayleigh (ζ = 0,02 en los dos primeros modos cargados)
+y equivalencia FEM directo/superposición modal dentro de 0,0001 %.
+En 80 g, espera error complejo de aproximadamente 27,50 % con un modo
+y 4,39 % con dos; usa la misma banda 0–10 Hz y el mismo C proyectado.
+No confundir receptancia fuerza-desplazamiento con movimiento de
+la base ni considerar el amortiguamiento sintético como identificado.
+Este ensayo separado no cambia el esquema 3 del banco de convergencia.

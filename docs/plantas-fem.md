@@ -107,3 +107,165 @@ péndulo; al reducir el paso, ambos bajaron. Son controles sobre nuestras
 ecuaciones sintéticas, no una correlación contra hardware. La gráfica del
 modo conserva las posiciones de los nodos y usa amplitud normalizada, no mm
 de deformación real.
+
+## Banco de convergencia: voladizo con masa en punta
+
+Este ensayo separado verifica **la reducción a un solo modo** que se utiliza
+en la barra rotacional y compara una alternativa de dos modos. No cambia su planta ni sus parámetros. Usa una tira
+rectangular sintética de 0,60 m × 25 mm × 3 mm, E = 70 GPa, densidad = 2700
+kg/m³, EI = 3,9375 N·m² y masa lineal = 0,2025 kg/m. La raíz permanece
+empotrada, el movimiento es transversal lineal y no se incluyen gravedad,
+amortiguamiento, contacto ni inercia rotacional de la carga. No son propiedades
+identificadas en una barra real.
+
+Con una fuerza transversal estática de 0,10 N en la punta se obtiene
+PL³/(3EI) = **1,82857 mm**. Para el primer modo sin carga,
+f₁ = β₁² √(EI/ρₗ)/(2π L²), con β₁ ≈ 1,875104 y ρₗ la masa lineal.
+La referencia analítica es 6,85435 Hz. Para una masa puntual m, el
+problema continuo tiene condiciones φ(0) = φ′(0) = 0, φ″(L) = 0 y
+EI·φ‴(L) + m·ω²·φ(L) = 0. Al sustituir la solución de
+EI·d⁴φ/dx⁴ = ρₗ·ω²·φ y eliminar las dos constantes restantes, resulta:
+
+```text
+μ = m/(ρₗ L), β⁴ = ρₗ ω² L⁴/EI
+1 + cos β cosh β + μ β (cos β sinh β − sin β cosh β) = 0
+f = β² sqrt(EI/ρₗ)/(2π L²)
+```
+
+El banco calcula la primera raíz por bisección en (0, 2) para cada
+masa, sin usar las matrices de elementos finitos. Para μ = 0 se
+recupera la ecuación clásica del voladizo. En el FEM se suma m
+a la entrada de desplazamiento de punta de M. En las coordenadas libres,
+se resuelve Kφ = ω²Mφ mediante una transformación simétrica de Cholesky,
+sin invertir matrices explícitamente. Se normaliza φ(L) = 1.
+
+La reducción mantiene la forma de la pieza **sin carga**, agrega m a
+su masa modal y usa fᵣ = √(kₘ/(mₘ+m))/(2π). Es una aproximación, aun si la
+malla converge: el modo cargado cambia de forma. Si se conservan los dos primeros autovectores sin carga como columnas de
+Φ, se proyectan las matrices mediante Rayleigh–Ritz:
+
+```text
+Kr = Φᵀ K Φ
+Mr = Φᵀ (M + m e_p e_pᵀ) Φ
+Kr a = ω² Mr a
+```
+
+Aquí e_p selecciona el desplazamiento de punta. Aunque Φ es ortonormal
+respecto a M, la masa puntual introduce términos cruzados en Mr; no deben
+descartarse. La base de dos modos reduce 32 grados de libertad libres de la
+malla fina a dos (solo para este problema modal), sin resolver el FEM
+durante un futuro paso de integración. El cociente de Rayleigh mínimo en
+una base ampliada no crece, y no es menor que el mínimo del espacio FEM
+completo, salvo redondeo numérico. La malla de 16 elementos arroja:
+
+| Masa en punta | FEM (Hz) | Un modo (Hz) | Error | Dos modos (Hz) | Error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 g | 6,85435 | 6,85435 | ≈ 0 % | 6,85435 | ≈ 0 % |
+| 40 g | 4,48096 | 4,50314 | +0,495 % | 4,48441 | +0,077 % |
+| 80 g | 3,56723 | 3,59575 | +0,799 % | 3,57165 | +0,124 % |
+
+Los errores se miden contra la frecuencia FEM de la misma malla.
+Con 40 y 80 g, el segundo modo reduce ese error aproximadamente un 84 %.
+No se altera el controlador de la barra rotacional: integrar dinámicamente
+dos modos, con el correspondiente acoplamiento de inercia, fuerzas y
+amortiguamiento, exigiría una validación separada.
+
+![Frecuencia fundamental y primer modo con distintas cargas en punta](assets/voladizo-carga-modal.svg)
+
+La referencia continua permite separar el error de discretización del
+error por reducir el modelo a un solo modo. Los tres casos convergen:
+
+| Masa en punta | Solución continua (Hz) | Error FEM con 2 elementos (%) | Error FEM con 16 elementos (%) |
+| --- | ---: | ---: | ---: |
+| 0 g | 6,85434804 | 0,048344 | 0,0000131 |
+| 40 g | 4,48096344 | 0,008662 | 0,00000237 |
+| 80 g | 3,56722561 | 0,003450 | 0,000000948 |
+
+Los errores son relativos a la frecuencia del continuo, no a la
+malla de 16 elementos. La solución continua comparte los supuestos
+lineales y la masa puntual sin inercia de giro del FEM; es una
+verificación matemática independiente del ensamblaje, no una
+validación experimental. Estos números cuantifican **solo** la frecuencia
+fundamental de este voladizo fijo; no implican precisión de posición, de
+esfuerzo ni de un controlador de la barra giratoria acoplada.
+
+Desde la raíz (requiere NumPy según requirements.txt):
+
+```sh
+python -m lab_adrc.benchmark_voladizo --csv convergencia.csv --modos modos.csv --svg docs/assets/voladizo-carga-modal.svg > voladizo.json
+python -m unittest discover -s tests -p test_voladizo_fem.py -v
+```
+
+El JSON y el CSV de convergencia contienen 12 casos (2, 4, 8 y 16 elementos
+por 0, 40 y 80 g), residuo relativo del problema propio y error estático.
+Desde la versión de esquema 2, `frecuencia_analitica_hz` y
+`error_fem_analitico_pct` acompañan los 12 casos. El campo anterior
+`error_analitico_sin_carga_pct` se conserva por compatibilidad
+(null en JSON, celda vacía en CSV con carga). El JSON incluye las tres
+raíces, sus razones de masa y residuos característicos en
+`referencia.continuo_por_carga`. La versión 3 añade
+`frecuencia_dos_modos_hz` y `error_dos_modos_pct` a las 12 filas sin
+eliminar los campos anteriores. El segundo CSV exporta
+17 nodos por carga de la malla fina, con desplazamiento modal adimensional
+y pendiente por metro; para una amplitud de punta q en metros,
+el desplazamiento es q·φ(x), y el giro local es q·φ′(x).
+Este ensayo es de Python/FEM reducido; no ejecuta ROS 2, Chrono ni hardware.
+
+### Respuesta dinámica en frecuencia de la punta
+
+La frecuencia natural no basta para elegir una reducción: cerca de la
+resonancia, una desviación pequeña puede cambiar considerablemente la
+amplitud y la fase. El banco complementario conserva el voladizo anterior
+de 16 elementos y añade amortiguamiento proporcional de Rayleigh,
+$C=\alpha M_c+\beta K$. En cada carga se fijan **2 % de amortiguamiento
+modal sintético** en sus dos primeros modos cargados, con
+$\alpha=2\zeta\omega_1\omega_2/(\omega_1+\omega_2)$ y
+$\beta=2\zeta/(\omega_1+\omega_2)$. Esto no identifica la fricción real
+ni supone que el amortiguamiento de todos los modos sea 2 %.
+
+Con fuerza de punta armónica de amplitud unitaria para definir la
+receptancia (no una orden de fuerza física), y convención exp(iωt):
+
+```text
+H(ω) = e_pᵀ [K − ω² Mc + iω C]⁻¹ e_p   [m/N]
+Kr = Φᵀ K Φ, Mr = Φᵀ Mc Φ, Cr = Φᵀ C Φ, er = Φᵀ e_p
+Hr(ω) = erᵀ [Kr − ω² Mr + iω Cr]⁻¹ er
+```
+
+Se resuelven sistemas lineales complejos, sin invertir matrices
+explícitamente. Para las reducciones, Φ conserva uno o dos modos **sin
+carga** (mismas bases del banco anterior); no se reajusta el amortiguamiento
+en las matrices reducidas. Se comprueba H mediante una suma independiente
+de todos los modos FEM cargados, y H(0) = L³/(3EI) = 18,285714 mm/N.
+
+El error es 100·||Hr−H||₂/||H||₂ en las 401 muestras uniformes
+de 0 a 10 Hz (paso 0,025 Hz), con valores **complejos**, no solo
+magnitudes. Los valores incluyen el desfase y no son una cota fuera
+de esta banda ni una métrica de seguimiento de un controlador.
+
+| Carga | Error complejo, 1 modo | Error complejo, 2 modos |
+| --- | ---: | ---: |
+| 0 g | 0,593 % | 0,092 % |
+| 40 g | 17,307 % | 2,735 % |
+| 80 g | 27,502 % | 4,389 % |
+
+![Receptancia simulada de la punta, carga de 80 g](assets/voladizo-respuesta.svg)
+
+Ambas curvas reducidas comparten la misma malla, carga y amortiguamiento
+que el FEM; el segundo modo reduce el error complejo aproximadamente
+84 % para las dos cargas. El FEM directo y la superposición de sus 32
+modos coinciden dentro de 0,0001 % de error relativo complejo. En el
+caso de 80 g el pico cercano a 3,57 Hz explica por qué un pequeño error
+en frecuencia natural puede ser crítico para modelar vibración.
+Esta comparación no modifica la barra rotacional, no ejecuta ROS 2
+y no valida un ADRC, un motor físico ni una identificación experimental.
+
+```sh
+python -m lab_adrc.respuesta_voladizo --csv respuesta.csv --svg docs/assets/voladizo-respuesta.svg > respuesta.json
+python -m unittest discover -s tests -p test_respuesta_voladizo_fem.py -v
+```
+
+El JSON separado (esquema 1) y el CSV incluyen 1203 muestras; las partes
+real e imaginaria y la magnitud están en mm/N. El JSON incluye los
+coeficientes de Rayleigh, frecuencias de los dos primeros modos cargados,
+los tres errores complejos y la receptancia estática por carga.
